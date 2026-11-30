@@ -8,6 +8,14 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.7] - 2026-11-30
+
+### Changed
+
+- El **Panel de Análisis GIS** deja de duplicar controles visuales: ahora es una herramienta de **datos** (búsqueda, estado, celda, precisión, sobrecapacidad, ocupación por celda, resumen y exportación).
+- Los controles visuales (mapa base, leyenda, densidad, radios, nombres, enlaces, etiquetas de distancia, resaltar sobrecapacidad) se concentran en el nuevo **popover «Capas y vista»** de la barra flotante del mapa.
+- Nuevo **Ajustar a extensión** (encuadre de celdas) y **atajos de zona rápida** (El Alto / La Paz / Todas) en el mismo popover.
+
 ## [0.3.6] - 2026-11-30
 
 ### Changed
@@ -150,7 +158,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.7
 [0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
 [0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5
 [0.3.4]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.4
