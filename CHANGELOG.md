@@ -8,6 +8,14 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.5] - 2026-11-30
+
+### Added
+
+- Capa de **densidad y capacidad por celda** en Cobertura GIS: círculos agregados por RFP con tamaño según número de abonados y color según ocupación (`abonados / capacidad_prevista`): verde <70 %, ámbar 70–100 %, rojo >100 %.
+- Filtro **«Solo sobrecapacidad»** y ranking lateral de ocupación por celda (RFP Mercedario detectado con 131/120 = 109 %).
+- `capacidadAbonadosPrevista` propagada al modelo de celda del mapa; aviso explícito de que el agregado no implica precisión en las posiciones individuales.
+
 ## [0.3.4] - 2026-11-30
 
 ### Added
@@ -135,7 +143,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5
 [0.3.4]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.4
 [0.3.3]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.3
 [0.3.2]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.2

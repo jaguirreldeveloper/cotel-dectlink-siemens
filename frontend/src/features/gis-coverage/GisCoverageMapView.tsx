@@ -23,6 +23,7 @@ import {
   Mountain,
   PanelLeftClose,
   PanelLeftOpen,
+  Gauge,
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
 import { calculateDistanceKm } from '@/entities/subscriber/analysis';
@@ -151,6 +152,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const rendererRef = useRef<L.Canvas | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const measureLayerRef = useRef<L.LayerGroup | null>(null);
+  const densityLayerRef = useRef<L.LayerGroup | null>(null);
   const measureModeRef = useRef(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,6 +169,8 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const [panelPlegado, setPanelPlegado] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<L.LatLngTuple[]>([]);
+  const [densityMode, setDensityMode] = useState(false);
+  const [filterSobrecapacidad, setFilterSobrecapacidad] = useState(false);
 
   useEffect(() => {
     measureModeRef.current = measureMode;
@@ -195,9 +199,14 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         const celda = cellsById.get(Number(r.celda));
         if (!celda || (r.distanciaKm || 0) <= celda.radioCoberturaKm) return false;
       }
+      if (filterSobrecapacidad) {
+        const celda = mapCells.find(c => c.id === Number(r.celda));
+        const total = records.filter(x => Number(x.celda) === Number(r.celda)).length;
+        if (!celda?.capacidadAbonadosPrevista || total <= celda.capacidadAbonadosPrevista) return false;
+      }
       return true;
     });
-  }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById]);
+  }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById, filterSobrecapacidad, mapCells]);
 
   const fueraDeRadio = useMemo(
     () => mapSubscribers.filter(r => {
@@ -205,6 +214,52 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       return celda !== undefined && (r.distanciaKm || 0) > celda.radioCoberturaKm;
     }),
     [mapSubscribers, cellsById]
+  );
+
+  interface CellStat {
+    id: number;
+    nombre: string;
+    abonados: number;
+    capacidad: number | null;
+    ocupacion: number | null;
+    distanciaMedia: number;
+    lat: number;
+    lng: number;
+  }
+
+  const cellStats = useMemo<CellStat[]>(() => {
+    const agrupado = new Map<number, { total: number; distancia: number }>();
+    records.forEach(r => {
+      const id = Number(r.celda);
+      const actual = agrupado.get(id) ?? { total: 0, distancia: 0 };
+      actual.total += 1;
+      actual.distancia += r.distanciaKm || 0;
+      agrupado.set(id, actual);
+    });
+
+    return mapCells
+      .filter(c => c.lat !== null && c.lng !== null)
+      .map(c => {
+        const dato = agrupado.get(c.id) ?? { total: 0, distancia: 0 };
+        return {
+          id: c.id,
+          nombre: c.displayName,
+          abonados: dato.total,
+          capacidad: c.capacidadAbonadosPrevista,
+          ocupacion: c.capacidadAbonadosPrevista && c.capacidadAbonadosPrevista > 0
+            ? Number((dato.total / c.capacidadAbonadosPrevista).toFixed(2))
+            : null,
+          distanciaMedia: dato.total ? Number((dato.distancia / dato.total).toFixed(2)) : 0,
+          lat: c.lat as number,
+          lng: c.lng as number,
+        };
+      })
+      .sort((a, b) => (b.ocupacion ?? -1) - (a.ocupacion ?? -1));
+  }, [records, mapCells]);
+
+  const celdasSobrecapacidad = useMemo(
+    () => cellStats.filter(c => c.ocupacion !== null && c.ocupacion > 1),
+    [cellStats]
   );
 
   const selectedSub = useMemo(
@@ -289,6 +344,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     linksLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
     measureLayerRef.current = L.layerGroup().addTo(map);
+    densityLayerRef.current = L.layerGroup().addTo(map);
 
     mapInstanceRef.current = map;
     setZoom(map.getZoom());
@@ -457,6 +513,38 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     }
     return total;
   }, [measurePoints]);
+
+  // Capa agregada de densidad / ocupación por celda.
+  useEffect(() => {
+    const layer = densityLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!densityMode) return;
+
+    cellStats.forEach(stat => {
+      const ocupacion = stat.ocupacion;
+      const color = ocupacion === null ? '#94a3b8' : ocupacion > 1 ? '#ef4444' : ocupacion >= 0.7 ? '#f59e0b' : '#10b981';
+      const radio = 220 + Math.min(900, stat.abonados * 6);
+
+      L.circle([stat.lat, stat.lng], {
+        radius: radio,
+        color,
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 0.18,
+      })
+        .bindPopup(`
+          <strong style="font-size:13px">RFP ${stat.id} · ${escapeHtml(stat.nombre)}</strong><br/>
+          Abonados: <strong>${stat.abonados}</strong><br/>
+          Capacidad prevista: <strong>${stat.capacidad ?? 'sin dato'}</strong><br/>
+          Ocupación: <strong style="color:${color}">${ocupacion === null ? '—' : `${Math.round(ocupacion * 100)}%`}</strong><br/>
+          Distancia media: ${stat.distanciaMedia} km<br/>
+          <span style="font-size:10px;color:#64748b">Agregado por celda · posiciones individuales pueden ser estimadas</span>
+        `)
+        .on('click', () => setSelectedCellId(stat.id))
+        .addTo(layer);
+    });
+  }, [densityMode, cellStats]);
 
   // Render cell ↔ subscriber links
   useEffect(() => {
@@ -1104,6 +1192,33 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
 
           <button
             type="button"
+            onClick={() => setDensityMode(v => !v)}
+            aria-pressed={densityMode}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
+              densityMode
+                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Gauge className="w-3 h-3" /> {densityMode ? 'Ocultar densidad' : 'Densidad / capacidad'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterSobrecapacidad(v => !v)}
+            aria-pressed={filterSobrecapacidad}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
+              filterSobrecapacidad
+                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            Solo sobrecapacidad ({celdasSobrecapacidad.length})
+          </button>
+
+          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <button
+            type="button"
             onClick={() => setPanelPlegado(v => !v)}
             aria-pressed={panelPlegado}
             className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
@@ -1181,6 +1296,10 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-white inline-block ring-2 ring-rose-500"></span>
               <span>Fuera de cobertura</span>
             </div>
+            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/40 border border-emerald-500 inline-block"></span>
+              <span>Ocupación por celda (&lt;70 % / 70–100 % / &gt;100 %)</span>
+            </div>
           </div>
 
           {/* Selection hint */}
@@ -1202,6 +1321,52 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
 
         {/* Right Column: Geographic Telemetry & Inspector */}
         {!panelPlegado && <div className="lg:col-span-4 space-y-3">
+          {/* Ranking de ocupación por celda */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card p-3.5 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Gauge className="w-3.5 h-3.5" /> Ocupación por celda
+              </span>
+              {celdasSobrecapacidad.length > 0 && (
+                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                  {celdasSobrecapacidad.length} sobrecapacidad
+                </span>
+              )}
+            </div>
+            <div className="space-y-1 max-h-52 overflow-y-auto">
+              {cellStats.slice(0, 12).map(stat => {
+                const color = stat.ocupacion === null
+                  ? 'bg-slate-400'
+                  : stat.ocupacion > 1
+                    ? 'bg-rose-500'
+                    : stat.ocupacion >= 0.7
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500';
+                return (
+                  <button
+                    key={stat.id}
+                    type="button"
+                    onClick={() => handleFocusStation(stat.id)}
+                    className="w-full flex items-center gap-2 rounded px-1.5 py-1 hover:bg-slate-50 dark:hover:bg-slate-800 text-left"
+                  >
+                    <span className="font-mono text-[10px] text-slate-500 w-9 shrink-0">RFP {stat.id}</span>
+                    <span className="text-[11px] text-slate-700 dark:text-slate-200 truncate flex-1">{stat.nombre}</span>
+                    <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                      {stat.abonados}/{stat.capacidad ?? '—'}
+                    </span>
+                    <span className={`text-[10px] font-bold shrink-0 ${stat.ocupacion !== null && stat.ocupacion > 1 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300'}`}>
+                      {stat.ocupacion === null ? '—' : `${Math.round(stat.ocupacion * 100)}%`}
+                    </span>
+                    <span className={`h-1.5 w-8 rounded ${color} shrink-0`} />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Agregado por celda · las posiciones individuales pueden ser estimadas.
+            </p>
+          </div>
+
           {/* Radio Metric Cards */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card p-3.5 space-y-3">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
