@@ -351,8 +351,6 @@ export default function App() {
           onOpenDatabase={() => setActiveTab('database')}
           onOpenSupabaseMigration={() => setIsSupabaseModalOpen(true)}
           onOpenGitMigration={() => setIsGitModalOpen(true)}
-          onToggleSidebar={() => setSidebarCollapsed(prev => !prev)}
-          sidebarCollapsed={sidebarCollapsed}
           onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           operador={auth.operador}
           onLogout={auth.logout}
