@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { filterRecords } from '@/shared/utils/recordFilters';
 import L from 'leaflet';
 import {
-  Download,
   Crosshair,
-  Globe,
   Link2,
   X,
   Users,
@@ -19,12 +17,11 @@ import {
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
 import { calculateDistanceKm } from '@/entities/subscriber/analysis';
-import { useNavigate } from 'react-router-dom';
 import { useGisFilters, type BaseLayerId } from './GisFiltersContext';
 import { Select } from '@/shared/ui/Select';
-import { downloadTextFile } from '@/shared/utils/downloadTextFile';
 import { escapeXmlText } from '@/shared/utils/xml';
 import { MapCell, resolveCellName, useCells } from '@/entities/cell/useCells';
+import { celdasVisiblesConAbonados } from './gisVisibility';
 import {
   buildCellLinks,
   hasCellCoords,
@@ -141,7 +138,6 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   onSelectRecord,
 }) => {
   const { mapCells, byId: cellsById, isLoading: cellsLoading } = useCells();
-  const navigate = useNavigate();
   const filtros = useGisFilters();
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -196,6 +192,12 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     tileLayerRef.current.bringToBack();
   }, [baseLayer]);
 
+  // Celdas visibles: solo con usuarios asignados en el padrón y sin marcar como inexistentes.
+  const mapCellsMapa = useMemo(
+    () => celdasVisiblesConAbonados(records, mapCells),
+    [records, mapCells]
+  );
+
   // Filtered subscribers for map display
   const mapSubscribers = useMemo(() => {
     return filterRecords(records, searchQuery).filter(r => {
@@ -212,9 +214,10 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         const total = records.filter(x => Number(x.celda) === Number(r.celda)).length;
         if (!celda?.capacidadAbonadosPrevista || total <= celda.capacidadAbonadosPrevista) return false;
       }
+      if (!mapCellsMapa.some(c => c.id === Number(r.celda))) return false;
       return true;
     });
-  }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById, filterSobrecapacidad, mapCells]);
+  }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById, filterSobrecapacidad, mapCells, mapCellsMapa]);
 
   interface CellStat {
     id: number;
@@ -237,7 +240,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       agrupado.set(id, actual);
     });
 
-    return mapCells
+    return mapCellsMapa
       .filter(c => c.lat !== null && c.lng !== null)
       .map(c => {
         const dato = agrupado.get(c.id) ?? { total: 0, distancia: 0 };
@@ -255,7 +258,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         };
       })
       .sort((a, b) => (b.ocupacion ?? -1) - (a.ocupacion ?? -1));
-  }, [records, mapCells]);
+  }, [records, mapCellsMapa]);
 
   const celdasSobrecapacidad = useMemo(
     () => cellStats.filter(c => c.ocupacion !== null && c.ocupacion > 1),
@@ -379,7 +382,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     if (!capasCeldas) return;
     const showLabels = showCellNames && zoom >= 12;
 
-    mapCells.forEach(cell => {
+    mapCellsMapa.forEach(cell => {
       if (!hasCellCoords(cell)) return;
 
       const isSelected = selectedCellId === cell.id;
@@ -444,7 +447,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         }).addTo(layer);
       }
     });
-  }, [mapCells, records, showCellRadii, showCellNames, selectedCellId, zoom, capasCeldas, resaltarSobrecapacidad]);
+  }, [mapCells, records, showCellRadii, showCellNames, selectedCellId, zoom, capasCeldas, resaltarSobrecapacidad, mapCellsMapa]);
 
   // Render Subscriber Markers
   useEffect(() => {
@@ -608,7 +611,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       const cell = cellsById.get(Number(selectedSub.celda));
       drawLinks(cell, [selectedSub], focusStyle);
       if (linkMode === 'all') {
-        mapCells.forEach(cellItem => {
+        mapCellsMapa.forEach(cellItem => {
           const subs = subscribersOfCell(mapSubscribers, cellItem.id).filter(
             sub => sub.nro !== selectedSub.nro
           );
@@ -621,7 +624,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     if (selectedCell) {
       drawLinks(selectedCell, selectedCellSubscribers, cellStyle);
       if (linkMode === 'all') {
-        mapCells.forEach(cellItem => {
+        mapCellsMapa.forEach(cellItem => {
           if (cellItem.id === selectedCell.id) return;
           drawLinks(cellItem, subscribersOfCell(mapSubscribers, cellItem.id), faint);
         });
@@ -630,11 +633,11 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     }
 
     if (linkMode === 'all') {
-      mapCells.forEach(cellItem => {
+      mapCellsMapa.forEach(cellItem => {
         drawLinks(cellItem, subscribersOfCell(mapSubscribers, cellItem.id), faint);
       });
     }
-  }, [cellsById, linkMode, capasEnlaces, mapCells, mapSubscribers, selectedCell, selectedCellSubscribers, selectedSub]);
+  }, [cellsById, linkMode, capasEnlaces, mapCellsMapa, mapSubscribers, selectedCell, selectedCellSubscribers, selectedSub, etiquetasDistancia]);
 
   // Center map on a specific subscriber
   const handleFocusSubscriber = (sub: EnrichedSubscriberRecord) => {
@@ -663,7 +666,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   // Encuadrar todas las celdas con coordenadas disponibles.
   const handleAjustarExtension = () => {
     const puntos: Array<[number, number]> = [];
-    mapCells.forEach(cell => {
+    mapCellsMapa.forEach(cell => {
       if (hasCellCoords(cell)) puntos.push([cell.lat, cell.lng]);
     });
     if (mapInstanceRef.current && puntos.length > 0) {
@@ -676,112 +679,6 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     setSelectedCellId(null);
     setSelectedSubNro(null);
     mapInstanceRef.current?.flyTo([lat, lng], 12, { duration: 0.8 });
-  };
-
-  // Export to GeoJSON
-  const handleExportGeoJson = () => {
-    const geojson = {
-      type: 'FeatureCollection',
-      features: [
-        // Base Stations
-        ...mapCells.filter(hasCellCoords).map(cell => ({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [cell.lng, cell.lat],
-          },
-          properties: {
-            tipo: 'ESTACION_BASE_RFP',
-            celda: cell.id,
-            nombre: cell.displayName,
-            capacidadCanales: cell.capacidad,
-            frecuencia: cell.freqBand,
-            radioKm: cell.radioCoberturaKm,
-            coordenadaFuente: cell.coordSource,
-          },
-        })),
-        // Subscribers
-        ...mapSubscribers.filter(hasMapCoords).map(sub => ({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [sub.lng, sub.lat],
-          },
-          properties: {
-            nro: sub.nro,
-            numero: sub.numero,
-            titular: sub.nombre,
-            cto: sub.cto,
-            direccion: sub.direccion,
-            zona: sub.normalizedZona,
-            celda: sub.celda,
-            celdaNombre: resolveCellName(sub.celda, sub.celdaNombre, cellsById),
-            estadoOperativo: sub.estadoOperativo,
-            fauModel: sub.fauModel,
-            distanciaKm: sub.distanciaKm,
-            azimutGrados: sub.azimutGrados,
-            precisionGps: sub.precisionGps,
-            coordsReales: sub.coordsReales,
-            fechaServ: sub.fechServ,
-          },
-        })),
-      ],
-    };
-
-    downloadTextFile(
-      `cotel_dectlink_gis_geolocalizacion_${new Date().toISOString().slice(0, 10)}.geojson`,
-      JSON.stringify(geojson, null, 2),
-      'application/json'
-    );
-  };
-
-  // Export to KML (Google Earth)
-  const handleExportKml = () => {
-    const kmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-<kml xmlns="http://www.opengis.net/kml/2.2">
-  <Document>
-    <name>Red Siemens DECTlink COTEL - El Alto y Viacha</name>
-    <description>Abonados y Estaciones Base RFP de Telefonía Inalámbrica WLL</description>
-    <Folder>
-      <name>Estaciones Base Siemens</name>
-      ${mapCells
-        .filter(hasCellCoords)
-        .map(
-          cell => `
-      <Placemark>
-        <name>RFP ${cell.id} - ${escapeHtml(cell.displayName)}</name>
-        <description>Capacidad: ${cell.capacidad} canales. Radio: ${cell.radioCoberturaKm} km. Coordenada: ${COORD_SOURCE_LABEL[cell.coordSource]}</description>
-        <Point>
-          <coordinates>${cell.lng},${cell.lat},0</coordinates>
-        </Point>
-      </Placemark>`
-        )
-        .join('')}
-    </Folder>
-    <Folder>
-      <name>Abonados WLL</name>
-      ${mapSubscribers
-        .filter(hasMapCoords)
-        .map(
-          sub => `
-      <Placemark>
-        <name>${escapeHtml(sub.numero)} - ${escapeHtml(sub.nombre)}</name>
-        <description>Estado: ${escapeHtml(sub.estadoOperativo)} | Celda: ${escapeHtml(resolveCellName(sub.celda, sub.celdaNombre, cellsById))} (RFP ${escapeHtml(sub.celda)}) | Distancia: ${sub.distanciaKm} km | Precisión: ${escapeHtml(sub.precisionGps)} | Dirección: ${escapeHtml(sub.direccion)}</description>
-        <Point>
-          <coordinates>${sub.lng},${sub.lat},0</coordinates>
-        </Point>
-      </Placemark>`
-        )
-        .join('')}
-    </Folder>
-  </Document>
-</kml>`;
-
-    downloadTextFile(
-      `cotel_dectlink_google_earth_${new Date().toISOString().slice(0, 10)}.kml`,
-      kmlContent,
-      'application/vnd.google-earth.kml+xml'
-    );
   };
 
   const renderSubscriberInspector = (sub: EnrichedSubscriberRecord) => {
@@ -1031,62 +928,12 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* GIS Header & Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card p-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-1">
-              <Globe className="w-4 h-4" />
-              <span>Sistema de Información Geográfica (GIS) · Radiofrecuencia DECTlink</span>
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-              Geolocalización de Abonados y Cobertura de Estaciones Base Siemens
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {records.length} puntos de acometida FAU · {mapCells.length} celdas RFP. Haga clic en una celda para
-              ver sus enlaces y en un abonado para aislar su línea de vista.
-            </p>
-          </div>
-
-          {/* Export GIS files */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={handleExportGeoJson}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-white hover:bg-slate-700 transition"
-              title="Exportar archivo GeoJSON para QGIS, ArcGIS o Mapbox"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span>GeoJSON</span>
-            </button>
-            <button
-              onClick={handleExportKml}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-white hover:bg-slate-700 transition"
-              title="Exportar KML para Google Earth"
-            >
-              <Globe className="w-3.5 h-3.5 text-blue-400" />
-              <span>Google Earth (KML)</span>
-            </button>
-          </div>
+      {/* Estado flotante: filtros activos o selección contextual (el banner vive en /gis-info) */}
+      {(filterStatus || filterCelda || filterPrecision !== 'todos' || filterSobrecapacidad) && !selectedCell && !selectedSub && (
+        <div className="absolute top-3 left-3 z-20 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2.5 py-1 text-[11px] font-semibold shadow-sm pointer-events-none">
+          filtros activos
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-          <button
-            type="button"
-            onClick={() => navigate('/gis-analisis')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
-          >
-            <Gauge className="w-3.5 h-3.5" /> Abrir análisis
-          </button>
-          <span className="text-slate-500">
-            {mapSubscribers.length} de {records.length} abonados visibles
-          </span>
-          {(filterStatus || filterCelda || filterPrecision !== 'todos' || filterSobrecapacidad) && (
-            <span className="rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 font-semibold">
-              filtros activos
-            </span>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Map and Side Panel Container */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -1427,7 +1274,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
             <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
               <div className="flex items-center justify-between px-1">
                 <span>Celdas RFP</span>
-                <strong className="font-mono text-slate-800 dark:text-slate-200">{mapCells.length}</strong>
+                <strong className="font-mono text-slate-800 dark:text-slate-200">{mapCellsMapa.length}</strong>
               </div>
               <div className="flex items-center justify-between px-1">
                 <span>Enlaces</span>
@@ -1454,11 +1301,11 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
 
                 <div className="border-t border-slate-100 dark:border-slate-800 pt-2">
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                    Estaciones RFP ({mapCells.length})
+                    Estaciones RFP ({mapCellsMapa.length})
                   </span>
                   {cellsLoading && <span className="text-slate-400">Cargando celdas…</span>}
                   <div className="space-y-1">
-                    {mapCells.map(cell => (
+                    {mapCellsMapa.map(cell => (
                       <button
                         key={cell.id}
                         type="button"

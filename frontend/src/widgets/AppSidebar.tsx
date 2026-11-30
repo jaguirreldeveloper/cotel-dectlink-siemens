@@ -27,6 +27,7 @@ import {
   List,
   SlidersHorizontal,
   Layers3,
+  Info,
 } from 'lucide-react';
 import { AppTabId } from '@/routes';
 import type { Operador } from '@/features/auth/types';
@@ -95,6 +96,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'map', label: 'Cobertura GIS', icon: Globe, badgeColor: 'bg-green-500' },
       { id: 'georreferenciacion', label: 'Georreferenciación', icon: MapPin, badgeColor: 'bg-emerald-500', roles: ['SUPERADMIN', 'ADMIN'] },
       { id: 'gis-analisis', label: 'Panel de Análisis', icon: BarChart2, badgeColor: 'bg-indigo-500' },
+      { id: 'gis-info', label: 'Info y exportación', icon: Info, badgeColor: 'bg-slate-500', roles: ['SUPERADMIN', 'ADMIN'] },
     ],
   },
   {

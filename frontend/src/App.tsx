@@ -19,6 +19,7 @@ import { InstitutionalView } from '@/features/institutional/InstitutionalView';
 import { DectLinkOperationsView } from '@/features/dect-operations/DectLinkOperationsView';
 import { GisCoverageMapView } from '@/features/gis-coverage/GisCoverageMapView';
 import { GisAnalysisView } from '@/features/gis-coverage/GisAnalysisView';
+import { GisInfoView } from '@/features/gis-coverage/GisInfoView';
 import { GisFiltersProvider } from '@/features/gis-coverage/GisFiltersContext';
 import { RecordDetailModal } from '@/features/record-detail/RecordDetailModal';
 import { CsvUploaderModal } from '@/features/csv-upload/CsvUploaderModal';
@@ -162,6 +163,8 @@ export default function App() {
         );
       case 'gis-analisis':
         return <GisAnalysisView records={data.records} />;
+      case 'gis-info':
+        return <GisInfoView records={data.records} />;
       case 'field-crews':
         return <WorkOrdersKanbanView records={data.records} />;
       case 'rf-simulation':
