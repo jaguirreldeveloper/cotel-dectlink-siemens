@@ -11,6 +11,7 @@ export type AppTabId =
   | 'gps-calibration'
   | 'georreferenciacion'
   | 'gis-analisis'
+  | 'gis-info'
   | 'field-crews'
   | 'rf-simulation'
   | 'tech-migration'
@@ -39,6 +40,7 @@ const TAB_TO_ROUTE: Record<AppTabId, string> = {
   'gps-calibration': '/gps-calibration',
   'georreferenciacion': '/georreferenciacion',
   'gis-analisis': '/gis-analisis',
+  'gis-info': '/gis-info',
   'field-crews': '/field-crews',
   'rf-simulation': '/rf-simulation',
   'tech-migration': '/tech-migration',
@@ -69,6 +71,7 @@ const ROUTE_TO_TAB: Record<string, AppTabId> = {
   '/gps-calibration': 'gps-calibration',
   '/georreferenciacion': 'georreferenciacion',
   '/gis-analisis': 'gis-analisis',
+  '/gis-info': 'gis-info',
   '/field-crews': 'field-crews',
   '/rf-simulation': 'rf-simulation',
   '/tech-migration': 'tech-migration',
@@ -113,6 +116,7 @@ export const router = createBrowserRouter([
       { path: 'gps-calibration', element: null },
       { path: 'georreferenciacion', element: null },
       { path: 'gis-analisis', element: null },
+      { path: 'gis-info', element: null },
       { path: 'field-crews', element: null },
       { path: 'rf-simulation', element: null },
       { path: 'tech-migration', element: null },
