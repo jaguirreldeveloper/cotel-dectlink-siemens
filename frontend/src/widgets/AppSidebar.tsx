@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Crosshair,
   ClipboardList,
@@ -167,6 +167,12 @@ export function AppSidebar({
   const [localCollapsed, setLocalCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<string[]>(NAV_GROUPS.map(g => g.id));
   const [localMobileOpen, setLocalMobileOpen] = useState(false);
+  // Flyout en modo colapsado (desktop): grupo abierto + posición fija.
+  const [flyoutGroupId, setFlyoutGroupId] = useState<string | null>(null);
+  const [flyoutPos, setFlyoutPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const flyoutPanelRef = useRef<HTMLDivElement | null>(null);
+  const flyoutTriggerRef = useRef<HTMLElement | null>(null);
+  const flyoutCloseTimerRef = useRef<number | null>(null);
 
   const isCollapsed = propCollapsed !== undefined ? propCollapsed : localCollapsed;
   const toggleCollapse = onToggleCollapse ?? (() => setLocalCollapsed(c => !c));
@@ -181,6 +187,68 @@ export function AppSidebar({
       ? prev.filter(g => g !== groupId)
       : [...prev, groupId]);
   };
+
+  // ---- Flyout en modo colapsado (desktop) ----
+  const clearFlyoutCloseTimer = useCallback(() => {
+    if (flyoutCloseTimerRef.current !== null) {
+      window.clearTimeout(flyoutCloseTimerRef.current);
+      flyoutCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const cancelCloseFlyout = useCallback(() => clearFlyoutCloseTimer(), [clearFlyoutCloseTimer]);
+
+  const closeFlyout = useCallback(() => {
+    clearFlyoutCloseTimer();
+    setFlyoutGroupId(null);
+  }, [clearFlyoutCloseTimer]);
+
+  const scheduleCloseFlyout = useCallback(() => {
+    clearFlyoutCloseTimer();
+    flyoutCloseTimerRef.current = window.setTimeout(() => setFlyoutGroupId(null), 140);
+  }, [clearFlyoutCloseTimer]);
+
+  const openFlyout = useCallback((groupId: string, trigger: HTMLElement) => {
+    clearFlyoutCloseTimer();
+    const rect = trigger.getBoundingClientRect();
+    setFlyoutPos({ top: rect.top, left: rect.right + 8 });
+    setFlyoutGroupId(groupId);
+    flyoutTriggerRef.current = trigger;
+  }, [clearFlyoutCloseTimer]);
+
+  // Si se expande el sidebar, cerrar flyout.
+  useEffect(() => {
+    if (!isCollapsed) closeFlyout();
+  }, [isCollapsed, closeFlyout]);
+
+  // Escape + scroll/resize + click fuera.
+  useEffect(() => {
+    if (!flyoutGroupId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeFlyout();
+        flyoutTriggerRef.current?.focus();
+      }
+    };
+    const onScrollOrResize = () => closeFlyout();
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Node | null;
+      if (!t) return;
+      if (flyoutPanelRef.current?.contains(t)) return;
+      // si el click es en el trigger, su handler gestiona; igualmente cerramos.
+      closeFlyout();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [flyoutGroupId, closeFlyout]);
 
   // Módulos visibles según los permisos efectivos del operador (misma regla
   // que visibleTabIds y que el backend: nunca solo una lista de roles).
@@ -213,9 +281,10 @@ export function AppSidebar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen, closeMobile]);
 
-  const renderTab = (tab: NavTab, isMobile: boolean) => {
+  const renderTab = (tab: NavTab, isMobile: boolean, opts?: { forceLabels?: boolean }) => {
     const isActive = activeTab === tab.id;
     const count = tab.id === 'table' ? recordCount : tab.id === 'audit' ? auditIssueCount : tab.badge;
+    const forceLabels = opts?.forceLabels ?? false;
 
     return (
       <button
@@ -224,6 +293,7 @@ export function AppSidebar({
         onClick={() => {
           onTabChange(tab.id);
           if (isMobile) closeMobile();
+          closeFlyout();
         }}
         aria-current={isActive ? 'page' : undefined}
         className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] rounded-md transition-colors text-left touch-target
@@ -240,17 +310,17 @@ export function AppSidebar({
           `}
           aria-hidden="true"
         />
-        {(!isCollapsed || isMobile) && (
+        {(!isCollapsed || isMobile || forceLabels) && (
           <span className="text-xs truncate flex-1">{tab.label}</span>
         )}
-        {count !== undefined && count > 0 && (!isCollapsed || isMobile) && (
+        {count !== undefined && count > 0 && (!isCollapsed || isMobile || forceLabels) && (
           <span className={`ml-auto font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
             isActive ? 'bg-brand-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
           }`}>
             {count}
           </span>
         )}
-        {isActive && !isCollapsed && !isMobile && (
+        {isActive && (!isCollapsed || forceLabels) && !isMobile && (
           <span className="w-1 h-4 bg-brand-600 dark:bg-brand-500 rounded-full ml-1" aria-hidden="true" />
         )}
       </button>
@@ -264,6 +334,53 @@ export function AppSidebar({
       const c = t.id === 'table' ? recordCount : t.id === 'audit' ? auditIssueCount : t.badge;
       return sum + (c || 0);
     }, 0);
+
+    // Modo colapsado en desktop: flyout flotante en vez de acordeón.
+    const flyoutMode = isCollapsed && !isMobile;
+    const isFlyoutOpen = flyoutGroupId === group.id;
+
+    if (flyoutMode) {
+      return (
+        <div
+          key={group.id}
+          className="relative space-y-1"
+          onMouseEnter={(e) => {
+            const btn = e.currentTarget.querySelector('button');
+            if (btn) openFlyout(group.id, btn);
+          }}
+          onMouseLeave={scheduleCloseFlyout}
+          onFocus={(e) => {
+            const btn = e.currentTarget.querySelector('button');
+            if (btn) openFlyout(group.id, btn);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleCloseFlyout();
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              if (isFlyoutOpen) closeFlyout();
+              else openFlyout(group.id, e.currentTarget);
+            }}
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 min-h-[44px] rounded-md transition-colors touch-target
+              font-medium text-[11px] uppercase tracking-wider justify-center
+              ${hasActiveTab
+                ? 'text-brand-700 dark:text-brand-300 bg-brand-50/50 dark:bg-brand-950/20'
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'
+              }
+            `}
+            title={group.label}
+            aria-haspopup="menu"
+            aria-expanded={isFlyoutOpen}
+          >
+            <group.icon className={`w-3.5 h-3.5 flex-shrink-0
+              ${hasActiveTab ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400 dark:text-slate-500'}
+            `} />
+          </button>
+        </div>
+      );
+    }
 
     return (
       <div key={group.id} className="space-y-1">
@@ -391,6 +508,38 @@ export function AppSidebar({
           )}
         </div>
       </aside>
+
+      {/* Flyout flotante en modo colapsado (desktop) */}
+      {(() => {
+        if (!isCollapsed) return null;
+        const flyoutGroup = flyoutGroupId
+          ? gruposVisibles.find(g => g.id === flyoutGroupId) ?? null
+          : null;
+        if (!flyoutGroup) return null;
+        return (
+          <div
+            ref={flyoutPanelRef}
+            role="menu"
+            aria-label={flyoutGroup.label}
+            className="fixed z-50 w-56 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg p-2"
+            style={{
+              top: flyoutPos.top,
+              left: flyoutPos.left,
+              maxHeight: `calc(100vh - ${flyoutPos.top}px - 8px)`,
+              overflowY: 'auto',
+            }}
+            onMouseEnter={cancelCloseFlyout}
+            onMouseLeave={scheduleCloseFlyout}
+          >
+            <p className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+              {flyoutGroup.label}
+            </p>
+            <div className="space-y-0.5">
+              {flyoutGroup.tabs.map(tab => renderTab(tab, false, { forceLabels: true }))}
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 }
