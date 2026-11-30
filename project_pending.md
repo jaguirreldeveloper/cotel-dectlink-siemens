@@ -7,6 +7,11 @@
 ### Sidebar + Control de Colapso (2026-11-30, post-v0.3.9)
 - [x] **PR #32** — quitar el botón de colapso del header global; el chevron del sidebar (`ChevronLeft`/`ChevronRight`) queda como **control único** en desktop; drawer móvil intacto; props `onToggleSidebar`/`sidebarCollapsed` retiradas de `UnifiedHeader`; estado `sidebarCollapsed` sigue persistente.
 - [x] **PR #33** — **Flyout en modo colapsado**: en desktop con sidebar colapsado, cada grupo muestra panel flotante (`role="menu"`, `aria-label`) con nombre del grupo + tabs; hover/foco/click; `Esc`, click fuera, scroll/resize, `mouseleave` + schedule close; `position: fixed` + `maxHeight`/`overflowY` (evita clipping); `renderTab` con `forceLabels`; se cierra al expandir; persistencia `sidebar-collapsed` intacta.
+- [x] **PR #34** — docs: handoff/lanzamiento a v0.3.9 + sidebar.
+- [x] **PR #35** — **Persistencia de grupos abiertos/cerrados**: `openGroups` en `localStorage` (`sidebar-open-groups`), filtra ids válidos, tolera JSON inválido.
+- [x] **PR #36** — **Búsqueda rápida de módulos + `Ctrl/Cmd+K`**: filtro por nombre de grupo/tab, `Esc`/limpiar, grupos forzados abiertos, expande si colapsado, móvil + desktop.
+- [x] **PR #37** — **Badges dinámicos** por tab: `dynamicBadges?: Partial<Record<AppTabId, number>>`; resolución `dynamicBadges` > `table`/`recordCount` > `audit`/`auditIssueCount` > `tab.badge`; `badgeFor` reutilizado en `renderTab` y `activeCount`.
+- [x] **PR #39** — **Revert de PR #38**: se retira «Accesos recientes + fijados (pinned)» para **no duplicar** opciones y **respetar la agrupación original de menús**; sidebar vuelve al estado de PR #37.
 
 ### GIS Cobertura + Navegación y Centrado (2026-11-30, releases v0.3.8 → v0.3.9)
 - [x] **v0.3.8** — El mapa de Cobertura GIS muestra **solo celdas con usuarios asignados** y descarta las marcadas `CELDA INEXISTENTE …` (helper `gisVisibility.ts` → `celdasVisiblesConAbonados`); banner «Geolocalización de Abonados y Cobertura de Estaciones Base Siemens» + exports GeoJSON/KML movidos a la nueva pestaña lateral **«GIS · Info y exportación»** (`/gis-info`, `GisInfoView`).
@@ -93,10 +98,10 @@ Plan de 5 fases sobre las vistas Padrón / Abonados por Celda / Detalle por Celd
 - Servidores: Backend `:8010` y Frontend `:5173` (en `127.0.0.1`; FE en `http://127.0.0.1:5173`, BE en `http://127.0.0.1:8010`)
 
 ## 🗂️ Estado del repositorio
-- `main` sincronizada con `origin/main`, HEAD `a61783d`, árbol limpio (+ esta documentación).
-- Últimos commits: `a61783d` feat: flyout flotante en sidebar colapsado (#33), `3324061` feat: quitar el boton de colapso del header, dejar el chevron del sidebar como control unico (#32), `1dedb69` docs: actualizar handoff y estado de lanzamiento a v0.3.9 (#31), `b665cbc` chore: release v0.3.9 (#30), `8c81747` feat: navegación y centrado del mapa GIS (#29).
+- `main` sincronizada con `origin/main`, HEAD `6b5a6f4`, árbol limpio (+ esta documentación).
+- Últimos commits: `6b5a6f4` Revert accesos recientes/fijados (#39), `b664b70` (#38), `0365e0d` badges dinámicos (#37), `8c375c0` búsqueda rápida + Ctrl+K (#36), `b3611cb` persistir grupos (#35), `4209a9d` docs (#34), `a61783d` flyout (#33), `3324061` colapso único (#32), `b665cbc` release v0.3.9 (#30).
 - Releases publicados: **v0.3.9** (tag `v0.3.9`, PR #30) → **v0.3.8** (PR #28) → **v0.3.7** (PR #27) → **v0.3.6** (PR #26) → ...
-- PRs recientes integrados: #26–#33 (release v0.3.9 + sidebar + handoff).
+- PRs recientes integrados: #26–#39 (release v0.3.9 + sidebar + handoff; #38 revertido por #39).
 - Rama `feat/celdas-enlaces-mapa` (`cdfbc48`) conservada como respaldo en `origin`.
 - `backend/public/` ya no versiona `assets/` ni `index.html` (ignorados en `backend/.gitignore`): se generan con `pnpm run build` (vite build + `copy:dist`).
 
@@ -108,10 +113,10 @@ Plan de 5 fases sobre las vistas Padrón / Abonados por Celda / Detalle por Celd
 
 ## ⏳ Pendientes
 - [ ] Revisar en el navegador el resultado del workflow tras el push: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/actions (no verificable desde la CLI: `gh` no está instalado y el repo es privado).
-- [ ] Resolver la **facturación de GitHub Actions** (bloqueo previo para merges; ya se usó el procedimiento relax → merge → restore en PRs #26–#33).
+- [ ] Resolver la **facturación de GitHub Actions** (bloqueo previo para merges; ya se usó el procedimiento relax → merge → restore en PRs #26–#39).
 
 ## 🚀 Para continuar (mañana)
-1. `git log --oneline -15` para ver los últimos commits (sidebar flyout `a61783d` PR #33, control único `3324061` PR #32, release **v0.3.9** `b665cbc` PR #30).
+1. `git log --oneline -15` para ver los últimos commits (main `6b5a6f4`, revert #39, badges dinámicos #37, búsqueda + Ctrl+K #36, persistir grupos #35, flyout #33, colapso único #32, release **v0.3.9** #30).
 2. `pnpm run typecheck && pnpm --filter frontend lint && pnpm run build && pnpm --filter frontend test` para confirmar baseline (Vitest 80 + Pest 120/461 + build ✅).
 3. `$env:PW_CHANNEL='chromium'; pnpm run test:e2e` para el humo completo (18 tests en 2 specs); servidores en `:5173` / `:8010`.
 4. Atacar los **Pendientes** (facturación GitHub Actions y revisión del workflow).
