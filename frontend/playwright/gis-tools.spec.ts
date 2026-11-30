@@ -34,6 +34,15 @@ test('mapa limpio y panel de análisis GIS con filtros compartidos', async ({ pa
   await expect(page.getByRole('button', { name: 'El Alto', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'La Paz', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Todas', exact: true })).toBeVisible();
+
+  // Navegación: auto-fit, centrado, geolocalización y búsqueda en el popover.
+  await expect(page.getByRole('button', { name: 'Auto-encuadrar al filtrar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mi ubicación' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Centroide de visibles' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Más cercano' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Más lejano' })).toBeVisible();
+  await expect(page.getByLabel('Buscar abonado en el mapa')).toBeVisible();
+
   await page.getByRole('button', { name: 'Cerrar panel de capas' }).click();
 
   // Banner centralizado en la pestaña lateral «GIS · Info y exportación».

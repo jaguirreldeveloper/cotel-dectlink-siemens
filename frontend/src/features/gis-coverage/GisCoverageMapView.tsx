@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterRecords } from '@/shared/utils/recordFilters';
 import L from 'leaflet';
 import {
@@ -14,6 +14,10 @@ import {
   Gauge,
   Expand,
   Radio,
+  LocateFixed,
+  Focus,
+  Navigation,
+  Search,
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
 import { calculateDistanceKm } from '@/entities/subscriber/analysis';
@@ -150,6 +154,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const measureLayerRef = useRef<L.LayerGroup | null>(null);
   const densityLayerRef = useRef<L.LayerGroup | null>(null);
   const measureModeRef = useRef(false);
+  const saveTimeoutRef = useRef<number | null>(null);
 
   const {
     search: searchQuery,
@@ -170,6 +175,8 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const [panelCapasVisible, setPanelCapasVisible] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<L.LatLngTuple[]>([]);
+  const [autoFit, setAutoFit] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
 
   useEffect(() => {
     measureModeRef.current = measureMode;
@@ -179,6 +186,23 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   useEffect(() => {
     setPanelPlegado(selectedCellId === null && selectedSubNro === null);
   }, [selectedCellId, selectedSubNro]);
+
+  const guardarVista = useCallback(() => {
+    const inst = mapInstanceRef.current;
+    if (!inst) return;
+    const q = new URLSearchParams();
+    q.set('lat', inst.getCenter().lat.toFixed(6));
+    q.set('lng', inst.getCenter().lng.toFixed(6));
+    q.set('z', String(inst.getZoom()));
+    q.set('base', filtros.mapaBase);
+    window.history.replaceState({}, '', `/map?${q}`);
+    try {
+      window.localStorage.setItem(
+        'gis-last-view',
+        JSON.stringify({ lat: inst.getCenter().lat, lng: inst.getCenter().lng, z: inst.getZoom(), base: filtros.mapaBase })
+      );
+    } catch { /* almacenamiento no disponible */ }
+  }, [filtros.mapaBase]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -190,7 +214,59 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       maxZoom: config.maxZoom,
     }).addTo(map);
     tileLayerRef.current.bringToBack();
-  }, [baseLayer]);
+    guardarVista();
+  }, [baseLayer, guardarVista]);
+
+  // Restaurar vista desde la URL (o última vista guardada) al montar.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    let lat = Number(params.get('lat'));
+    let lng = Number(params.get('lng'));
+    let z = Number(params.get('z'));
+    let baseParam = params.get('base');
+    let desdeUrl = Number.isFinite(lat) && Number.isFinite(lng);
+    if (!desdeUrl) {
+      try {
+        const guardado = JSON.parse(window.localStorage.getItem('gis-last-view') || 'null') as
+          | { lat?: number; lng?: number; z?: number; base?: string }
+          | null;
+        if (guardado && Number.isFinite(guardado.lat) && Number.isFinite(guardado.lng)) {
+          const latGuardado = Number(guardado.lat);
+          const lngGuardado = Number(guardado.lng);
+          lat = latGuardado;
+          lng = lngGuardado;
+          z = Number.isFinite(guardado.z) ? Number(guardado.z) : 12;
+          baseParam = baseParam ?? guardado.base ?? null;
+        }
+      } catch { /* localStorage no disponible */ }
+    }
+    const inst = mapInstanceRef.current;
+    if (inst) {
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        inst.flyTo([lat, lng], Number.isFinite(z) ? z : 12, { duration: 0.8 });
+      }
+      const baseFinal: BaseLayerId = baseParam && ['osm', 'satellite', 'topo'].includes(baseParam) ? (baseParam as BaseLayerId) : filtros.mapaBase;
+      const configFinal = BASE_LAYERS[baseFinal];
+      tileLayerRef.current?.remove();
+      tileLayerRef.current = L.tileLayer(configFinal.url, { attribution: configFinal.attribution, maxZoom: configFinal.maxZoom }).addTo(inst);
+      tileLayerRef.current.bringToBack();
+    }
+  }, []);
+
+  // Guardar vista (debounce) en URL y memoria local al mover/zoomar.
+  useEffect(() => {
+    const inst = mapInstanceRef.current;
+    if (!inst) return;
+    const onMoveEnd = () => {
+      if (saveTimeoutRef.current) window.clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = window.setTimeout(() => guardarVista(), 300);
+    };
+    inst.on('moveend', onMoveEnd);
+    return () => {
+      inst.off('moveend', onMoveEnd);
+      if (saveTimeoutRef.current) window.clearTimeout(saveTimeoutRef.current);
+    };
+  }, [filtros.mapaBase, guardarVista]);
 
   // Celdas visibles: solo con usuarios asignados en el padrón y sin marcar como inexistentes.
   const mapCellsMapa = useMemo(
@@ -218,6 +294,13 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       return true;
     });
   }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById, filterSobrecapacidad, mapCells, mapCellsMapa]);
+
+  const resultadosBusqueda = useMemo(() => {
+    const termino = filtros.search.trim().toLowerCase();
+    if (termino.length < 2) return [] as EnrichedSubscriberRecord[];
+    const texto = (sub: EnrichedSubscriberRecord) => `${sub.numero} ${sub.nombre} ${sub.direccion} ${sub.normalizedZona}`.toLowerCase();
+    return mapSubscribers.filter(sub => texto(sub).includes(termino)).slice(0, 8);
+  }, [filtros.search, mapSubscribers]);
 
   interface CellStat {
     id: number;
@@ -351,6 +434,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
 
     mapInstanceRef.current = map;
     setZoom(map.getZoom());
+    map.addControl(L.control.scale({ imperial: false, position: 'bottomleft' }));
 
     const onZoomEnd = () => setZoom(map.getZoom());
     const onMapClick = (event: L.LeafletMouseEvent) => {
@@ -372,6 +456,83 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       rendererRef.current = null;
     };
   }, []);
+
+  // Auto-encuadrar al filtrar cuando está activo.
+  useEffect(() => {
+    if (!autoFit) return;
+    const inst = mapInstanceRef.current;
+    if (!inst) return;
+    const puntos: L.LatLngExpression[] = [];
+    mapSubscribers.forEach(sub => {
+      if (hasMapCoords(sub)) puntos.push([sub.lat, sub.lng]);
+    });
+    if (puntos.length === 0) return;
+    const bounds = L.latLngBounds(puntos);
+    inst.fitBounds(bounds, { padding: [48, 48] });
+  }, [autoFit, mapSubscribers, mapCellsMapa]);
+
+  // Atajos de teclado para la navegación del mapa.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const objetivo = event.target as HTMLElement | null;
+      if (objetivo && (objetivo.tagName === 'INPUT' || objetivo.tagName === 'TEXTAREA' || objetivo.tagName === 'SELECT')) {
+        return;
+      }
+      const inst = mapInstanceRef.current;
+      if (!inst) return;
+      switch (event.key) {
+        case '+':
+        case '=':
+          inst.zoomIn();
+          break;
+        case '-':
+        case '_':
+          inst.zoomOut();
+          break;
+        case 'ArrowUp':
+          inst.panBy([0, 60]);
+          break;
+        case 'ArrowDown':
+          inst.panBy([0, -60]);
+          break;
+        case 'ArrowLeft':
+          inst.panBy([-60, 0]);
+          break;
+        case 'ArrowRight':
+          inst.panBy([60, 0]);
+          break;
+        case 'Escape':
+          setSelectedCellId(null);
+          setSelectedSubNro(null);
+          break;
+        case 'f':
+        case 'F': {
+          const puntos: L.LatLngExpression[] = [];
+          mapSubscribers.forEach(sub => {
+            if (hasMapCoords(sub)) puntos.push([sub.lat, sub.lng]);
+          });
+          if (puntos.length > 0) {
+            inst.fitBounds(L.latLngBounds(puntos), { padding: [48, 48] });
+          }
+          break;
+        }
+        case 'm':
+        case 'M': {
+          const nuevo = !measureModeRef.current;
+          setMeasureMode(nuevo);
+          measureModeRef.current = nuevo;
+          if (!nuevo) setMeasurePoints([]);
+          break;
+        }
+        case 'l':
+        case 'L':
+          setLeyendaVisible(v => !v);
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mapSubscribers]);
 
   // Render Base Station towers, labels and coverage circles
   useEffect(() => {
@@ -670,7 +831,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       if (hasCellCoords(cell)) puntos.push([cell.lat, cell.lng]);
     });
     if (mapInstanceRef.current && puntos.length > 0) {
-      mapInstanceRef.current.fitBounds(puntos, { padding: [48, 48] });
+      mapInstanceRef.current.fitBounds(L.latLngBounds(puntos), { padding: [48, 48] });
     }
   };
 
@@ -679,6 +840,52 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     setSelectedCellId(null);
     setSelectedSubNro(null);
     mapInstanceRef.current?.flyTo([lat, lng], 12, { duration: 0.8 });
+  };
+
+  // Centrar en la geolocalización del dispositivo.
+  const handleMiUbicacion = () => {
+    if (!('geolocation' in navigator)) {
+      setGeoError('Geolocalización no disponible en este navegador.');
+      return;
+    }
+    setGeoError(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        mapInstanceRef.current?.flyTo([lat, lng], 15, { duration: 0.8 });
+        measureLayerRef.current?.addLayer(L.marker([lat, lng], { interactive: false }).bindPopup('Mi ubicación'));
+      },
+      () => setGeoError('Geolocalización no disponible o permiso denegado.'),
+      { timeout: 10000 }
+    );
+  };
+
+  // Centrar en el centroide de los abonados visibles.
+  const handleCentrarVisibles = () => {
+    const inst = mapInstanceRef.current;
+    if (!inst) return;
+    const puntos: L.LatLngExpression[] = [];
+    mapSubscribers.forEach(sub => {
+      if (hasMapCoords(sub)) puntos.push([sub.lat, sub.lng]);
+    });
+    if (puntos.length > 0) {
+      inst.fitBounds(L.latLngBounds(puntos), { padding: [48, 48] });
+    } else if (mapCellsMapa.length > 0) {
+      const cell = mapCellsMapa.find(c => c.lat !== null && c.lng !== null);
+      if (cell?.lat != null && cell.lng != null) inst.flyTo([cell.lat, cell.lng], 12, { duration: 0.8 });
+    }
+  };
+
+  // Centrar en el abonado más cercano / más lejano visible.
+  const handleMasCercano = () => {
+    const sub = [...mapSubscribers].sort((a, b) => (a.distanciaKm || 0) - (b.distanciaKm || 0))[0];
+    if (sub && hasMapCoords(sub)) mapInstanceRef.current?.flyTo([sub.lat, sub.lng], 15, { duration: 0.8 });
+  };
+
+  const handleMasLejano = () => {
+    const sub = [...mapSubscribers].sort((a, b) => (b.distanciaKm || 0) - (a.distanciaKm || 0))[0];
+    if (sub && hasMapCoords(sub)) mapInstanceRef.current?.flyTo([sub.lat, sub.lng], 15, { duration: 0.8 });
   };
 
   const renderSubscriberInspector = (sub: EnrichedSubscriberRecord) => {
@@ -1097,6 +1304,81 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
                 >
                   <AlertTriangle className="w-3 h-3" /> Resaltar sobrecapacidad
                 </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-slate-500 font-semibold">Navegación</span>
+                <button
+                  type="button"
+                  onClick={() => setAutoFit(v => !v)}
+                  aria-pressed={autoFit}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold ${autoFit ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}
+                >
+                  <Focus className="w-3 h-3" /> Auto-encuadrar al filtrar
+                </button>
+                <div className="flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    onClick={handleMiUbicacion}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <LocateFixed className="w-3 h-3" /> Mi ubicación
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCentrarVisibles}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <Focus className="w-3 h-3" /> Centroide de visibles
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMasCercano}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <Navigation className="w-3 h-3" /> Más cercano
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMasLejano}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <Navigation className="w-3 h-3" /> Más lejano
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block text-slate-500 font-semibold">Búsqueda</span>
+                  <input
+                    type="text"
+                    value={filtros.search}
+                    onChange={e => filtros.setSearch(e.target.value)}
+                    placeholder="Buscar abonado, teléfono o calle..."
+                    aria-label="Buscar abonado en el mapa"
+                    className="w-full pl-7 pr-2 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] outline-none"
+                  />
+                  {resultadosBusqueda.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                      {resultadosBusqueda.map(sub => (
+                        <button
+                          key={sub.nro}
+                          type="button"
+                          onClick={() => {
+                            if (!hasMapCoords(sub)) return;
+                            setSelectedSubNro(sub.nro);
+                            setSelectedCellId(Number(sub.celda) || null);
+                            mapInstanceRef.current?.flyTo([sub.lat, sub.lng], 15, { duration: 0.8 });
+                          }}
+                          className="w-full text-left px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-800 last:border-0 flex items-center gap-2"
+                        >
+                          <Search className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{sub.numero}</span>
+                          <span className="text-slate-600 dark:text-slate-300 truncate">{sub.nombre}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-1">
