@@ -9,6 +9,7 @@ import App from '@/App';
 // Tipos de AppTabId - fuente única de verdad para las rutas de la aplicación
 export type AppTabId =
   | 'gps-calibration'
+  | 'georreferenciacion'
   | 'field-crews'
   | 'rf-simulation'
   | 'tech-migration'
@@ -35,6 +36,7 @@ export type AppTabId =
 // Mapeo de rutas a AppTabId
 const TAB_TO_ROUTE: Record<AppTabId, string> = {
   'gps-calibration': '/gps-calibration',
+  'georreferenciacion': '/georreferenciacion',
   'field-crews': '/field-crews',
   'rf-simulation': '/rf-simulation',
   'tech-migration': '/tech-migration',
@@ -63,6 +65,7 @@ const TAB_TO_ROUTE: Record<AppTabId, string> = {
 const ROUTE_TO_TAB: Record<string, AppTabId> = {
   '/': 'table',
   '/gps-calibration': 'gps-calibration',
+  '/georreferenciacion': 'georreferenciacion',
   '/field-crews': 'field-crews',
   '/rf-simulation': 'rf-simulation',
   '/tech-migration': 'tech-migration',
@@ -105,6 +108,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: null },
       { path: 'gps-calibration', element: null },
+      { path: 'georreferenciacion', element: null },
       { path: 'field-crews', element: null },
       { path: 'rf-simulation', element: null },
       { path: 'tech-migration', element: null },

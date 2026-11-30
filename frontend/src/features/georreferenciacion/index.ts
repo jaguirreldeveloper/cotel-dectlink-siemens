@@ -1,0 +1,1 @@
+export { GeorreferenciacionView } from './GeorreferenciacionView';
