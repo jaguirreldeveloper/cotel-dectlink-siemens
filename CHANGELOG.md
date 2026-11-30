@@ -8,6 +8,17 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.9] - 2026-11-30
+
+### Added
+
+- Navegación y centrado del mapa GIS: toggle **«Auto-encuadrar al filtrar»**, botón **«Mi ubicación»** con geolocalización (marcador temporal + manejo de error), centrado en **«Centroide de visibles»**, **«Más cercano»** y **«Más lejano»**, caja de **búsqueda con autocompletado** (máx. 8 coincidencias) que vuela al marcador e abre su inspector, y **atajos de teclado** (`+`/`-` zoom, flechas pan, `Esc` limpiar selección, `F` encuadre, `M` medir, `L` leyenda).
+- Vista del mapa GIS sincronizada con **URL** (`?lat&lng&z&base`) y **memoria** (`localStorage`, `gis-last-view`).
+
+### Changed
+
+- El mapa de Cobertura GIS muestra **solo celdas con usuarios asignados** y descarta las celdas marcadas `CELDA INEXISTENTE …`; el banner se movió a la pestaña **«GIS · Info y exportación»** (`/gis-info`).
+
 ## [0.3.6] - 2026-11-30
 
 ### Changed
@@ -150,7 +161,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.9
 [0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
 [0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5
 [0.3.4]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.4
