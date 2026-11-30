@@ -165,7 +165,20 @@ export function AppSidebar({
   onCloseMobile,
 }: AppSidebarProps) {
   const [localCollapsed, setLocalCollapsed] = useState(false);
-  const [openGroups, setOpenGroups] = useState<string[]>(NAV_GROUPS.map(g => g.id));
+  // Grupos abiertos; persistido entre sesiones (key 'sidebar-open-groups').
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('sidebar-open-groups');
+      if (saved) {
+        const parsed = JSON.parse(saved) as unknown;
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((id): id is string => typeof id === 'string' && NAV_GROUPS.some(g => g.id === id));
+          return valid;
+        }
+      }
+    } catch { /* localStorage no disponible o JSON inválido */ }
+    return NAV_GROUPS.map(g => g.id);
+  });
   const [localMobileOpen, setLocalMobileOpen] = useState(false);
   // Flyout en modo colapsado (desktop): grupo abierto + posición fija.
   const [flyoutGroupId, setFlyoutGroupId] = useState<string | null>(null);
@@ -187,6 +200,13 @@ export function AppSidebar({
       ? prev.filter(g => g !== groupId)
       : [...prev, groupId]);
   };
+
+  // Persistir grupos abiertos/cerrados entre sesiones.
+  useEffect(() => {
+    try {
+      localStorage.setItem('sidebar-open-groups', JSON.stringify(openGroups));
+    } catch { /* localStorage no disponible */ }
+  }, [openGroups]);
 
   // ---- Flyout en modo colapsado (desktop) ----
   const clearFlyoutCloseTimer = useCallback(() => {
