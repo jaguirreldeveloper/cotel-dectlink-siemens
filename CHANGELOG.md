@@ -8,6 +8,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.8] - 2026-11-30
+
+### Changed
+
+- El mapa de Cobertura GIS muestra **solo celdas con usuarios asignados** y descarta las celdas marcadas `CELDA INEXISTENTE …`.
+- El banner superior del mapa se movió a la nueva pestaña lateral **«GIS · Info y exportación»** (`/gis-info`).
+
 ## [0.3.6] - 2026-11-30
 
 ### Changed
@@ -150,7 +157,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.8
 [0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
 [0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5
 [0.3.4]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.4
