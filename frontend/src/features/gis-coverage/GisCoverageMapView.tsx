@@ -16,8 +16,16 @@ import {
   Users,
   MapPin,
   AlertTriangle,
+  Maximize2,
+  Ruler,
+  Layers,
+  Satellite,
+  Mountain,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
+import { calculateDistanceKm } from '@/entities/subscriber/analysis';
 import { downloadTextFile } from '@/shared/utils/downloadTextFile';
 import { escapeXmlText } from '@/shared/utils/xml';
 import { MapCell, resolveCellName, useCells } from '@/entities/cell/useCells';
@@ -39,6 +47,25 @@ interface GisCoverageMapViewProps {
 }
 
 type LinkMode = 'all' | 'selected' | 'none';
+type BaseLayerId = 'osm' | 'satellite' | 'topo';
+
+const BASE_LAYERS: Record<BaseLayerId, { url: string; attribution: string; maxZoom: number }> = {
+  osm: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors | Red Siemens DECTlink COTEL',
+    maxZoom: 19,
+  },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri | Red Siemens DECTlink COTEL',
+    maxZoom: 19,
+  },
+  topo: {
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenTopoMap (CC-BY-SA) | Red Siemens DECTlink COTEL',
+    maxZoom: 17,
+  },
+};
 
 const STATUS_COLORS: Record<string, string> = {
   'C/SERV.': '#10b981',
@@ -122,25 +149,63 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const cellsLayerRef = useRef<L.LayerGroup | null>(null);
   const linksLayerRef = useRef<L.LayerGroup | null>(null);
   const rendererRef = useRef<L.Canvas | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const measureLayerRef = useRef<L.LayerGroup | null>(null);
+  const measureModeRef = useRef(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterCelda, setFilterCelda] = useState<string>('');
+  const [filterPrecision, setFilterPrecision] = useState<'todos' | 'reales' | 'estimados' | 'fuera'>('todos');
   const [selectedCellId, setSelectedCellId] = useState<number | null>(null);
   const [selectedSubNro, setSelectedSubNro] = useState<number | null>(null);
   const [showCellRadii, setShowCellRadii] = useState(true);
   const [showCellNames, setShowCellNames] = useState(true);
   const [linkMode, setLinkMode] = useState<LinkMode>('selected');
   const [zoom, setZoom] = useState(12);
+  const [baseLayer, setBaseLayer] = useState<BaseLayerId>('osm');
+  const [panelPlegado, setPanelPlegado] = useState(false);
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<L.LatLngTuple[]>([]);
+
+  useEffect(() => {
+    measureModeRef.current = measureMode;
+  }, [measureMode]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const config = BASE_LAYERS[baseLayer];
+    tileLayerRef.current?.remove();
+    tileLayerRef.current = L.tileLayer(config.url, {
+      attribution: config.attribution,
+      maxZoom: config.maxZoom,
+    }).addTo(map);
+    tileLayerRef.current.bringToBack();
+  }, [baseLayer]);
 
   // Filtered subscribers for map display
   const mapSubscribers = useMemo(() => {
     return filterRecords(records, searchQuery).filter(r => {
       if (filterStatus && r.estadoOperativo !== filterStatus) return false;
       if (filterCelda && r.celda !== filterCelda) return false;
+      if (filterPrecision === 'reales' && !r.coordsReales) return false;
+      if (filterPrecision === 'estimados' && r.coordsReales) return false;
+      if (filterPrecision === 'fuera') {
+        const celda = cellsById.get(Number(r.celda));
+        if (!celda || (r.distanciaKm || 0) <= celda.radioCoberturaKm) return false;
+      }
       return true;
     });
-  }, [records, searchQuery, filterStatus, filterCelda]);
+  }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById]);
+
+  const fueraDeRadio = useMemo(
+    () => mapSubscribers.filter(r => {
+      const celda = cellsById.get(Number(r.celda));
+      return celda !== undefined && (r.distanciaKm || 0) > celda.radioCoberturaKm;
+    }),
+    [mapSubscribers, cellsById]
+  );
 
   const selectedSub = useMemo(
     () => (selectedSubNro === null ? null : records.find(r => r.nro === selectedSubNro) ?? null),
@@ -213,22 +278,27 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       maxZoom: 18,
     });
 
-    // Clean OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors | Red Siemens DECTlink COTEL',
-      maxZoom: 19,
+    const configInicial = BASE_LAYERS.osm;
+    tileLayerRef.current = L.tileLayer(configInicial.url, {
+      attribution: configInicial.attribution,
+      maxZoom: configInicial.maxZoom,
     }).addTo(map);
 
     rendererRef.current = L.canvas({ padding: 0.5 });
     cellsLayerRef.current = L.layerGroup().addTo(map);
     linksLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
+    measureLayerRef.current = L.layerGroup().addTo(map);
 
     mapInstanceRef.current = map;
     setZoom(map.getZoom());
 
     const onZoomEnd = () => setZoom(map.getZoom());
-    const onMapClick = () => {
+    const onMapClick = (event: L.LeafletMouseEvent) => {
+      if (measureModeRef.current) {
+        setMeasurePoints(prev => [...prev, [event.latlng.lat, event.latlng.lng]]);
+        return;
+      }
       setSelectedCellId(null);
       setSelectedSubNro(null);
     };
@@ -322,13 +392,15 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       const pinColor = statusColor(sub.estadoOperativo);
       const isSelected = selectedSubNro === sub.nro;
       const cellName = resolveCellName(sub.celda, sub.celdaNombre, cellsById);
+      const celda = cellsById.get(Number(sub.celda));
+      const isFuera = celda !== undefined && (sub.distanciaKm || 0) > celda.radioCoberturaKm;
 
       const subIcon = L.divIcon({
         className: 'cotel-sub-marker',
         html: `
-          <div class="sub-marker${isSelected ? ' is-selected' : ''}"
+          <div class="sub-marker${isSelected ? ' is-selected' : ''}${sub.coordsReales ? '' : ' is-estimada'}${isFuera ? ' is-fuera' : ''}"
                style="--pin-color:${pinColor}"
-               title="${escapeHtml(sub.nombre)} (${escapeHtml(sub.numero)}) - ${escapeHtml(sub.estadoOperativo)}"></div>
+               title="${escapeHtml(sub.nombre)} (${escapeHtml(sub.numero)}) - ${escapeHtml(sub.estadoOperativo)} - ${sub.coordsReales ? 'coordenada real' : 'coordenada estimada'}${isFuera ? ' - FUERA DE RADIO' : ''}"></div>
         `,
         iconSize: isSelected ? [20, 20] : [14, 14],
         iconAnchor: isSelected ? [10, 10] : [7, 7],
@@ -353,6 +425,38 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       layer.addLayer(marker);
     });
   }, [mapSubscribers, selectedSubNro, cellsById]);
+
+  // Herramienta de medición: clic-clic sobre el mapa.
+  useEffect(() => {
+    const layer = measureLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (measurePoints.length === 0) return;
+
+    measurePoints.forEach((punto, indice) => {
+      L.circleMarker(punto, {
+        radius: 5,
+        color: '#f59e0b',
+        fillColor: '#f59e0b',
+        fillOpacity: 1,
+      }).bindTooltip(String(indice + 1), { permanent: true, direction: 'top' }).addTo(layer);
+    });
+
+    if (measurePoints.length > 1) {
+      L.polyline(measurePoints, { color: '#f59e0b', weight: 3, dashArray: '6 4' }).addTo(layer);
+    }
+  }, [measurePoints]);
+
+  const distanciaMedida = useMemo(() => {
+    if (measurePoints.length < 2) return 0;
+    let total = 0;
+    for (let i = 1; i < measurePoints.length; i += 1) {
+      const [lat1, lng1] = measurePoints[i - 1];
+      const [lat2, lng2] = measurePoints[i];
+      total += calculateDistanceKm(lat1, lng1, lat2, lng2);
+    }
+    return total;
+  }, [measurePoints]);
 
   // Render cell ↔ subscriber links
   useEffect(() => {
@@ -470,7 +574,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
           },
         })),
         // Subscribers
-        ...records.filter(hasMapCoords).map(sub => ({
+        ...mapSubscribers.filter(hasMapCoords).map(sub => ({
           type: 'Feature',
           geometry: {
             type: 'Point',
@@ -489,6 +593,8 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
             fauModel: sub.fauModel,
             distanciaKm: sub.distanciaKm,
             azimutGrados: sub.azimutGrados,
+            precisionGps: sub.precisionGps,
+            coordsReales: sub.coordsReales,
             fechaServ: sub.fechServ,
           },
         })),
@@ -527,13 +633,13 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     </Folder>
     <Folder>
       <name>Abonados WLL</name>
-      ${records
+      ${mapSubscribers
         .filter(hasMapCoords)
         .map(
           sub => `
       <Placemark>
         <name>${escapeHtml(sub.numero)} - ${escapeHtml(sub.nombre)}</name>
-        <description>Estado: ${escapeHtml(sub.estadoOperativo)} | Celda: ${escapeHtml(resolveCellName(sub.celda, sub.celdaNombre, cellsById))} (RFP ${escapeHtml(sub.celda)}) | Distancia: ${sub.distanciaKm} km | Dirección: ${escapeHtml(sub.direccion)}</description>
+        <description>Estado: ${escapeHtml(sub.estadoOperativo)} | Celda: ${escapeHtml(resolveCellName(sub.celda, sub.celdaNombre, cellsById))} (RFP ${escapeHtml(sub.celda)}) | Distancia: ${sub.distanciaKm} km | Precisión: ${escapeHtml(sub.precisionGps)} | Dirección: ${escapeHtml(sub.direccion)}</description>
         <Point>
           <coordinates>${sub.lng},${sub.lat},0</coordinates>
         </Point>
@@ -924,13 +1030,112 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
             {showCellNames ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
             <span>{showCellNames ? 'Nombres visibles' : 'Nombres ocultos'}</span>
           </button>
+
+          {/* Precisión de coordenadas */}
+          <Select
+            size="sm"
+            value={filterPrecision}
+            onChange={e => setFilterPrecision(e.target.value as typeof filterPrecision)}
+            aria-label="Filtrar por precisión de coordenadas"
+            className="font-medium"
+          >
+            <option value="todos">Todas las precisiones</option>
+            <option value="reales">Solo coordenadas reales</option>
+            <option value="estimados">Solo estimadas</option>
+            <option value="fuera">Fuera de cobertura ({fueraDeRadio.length})</option>
+          </Select>
+        </div>
+
+        {/* Herramientas de mapa */}
+        <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5" /> Mapa base:
+          </span>
+          {([
+            ['osm', 'OSM', Globe],
+            ['satellite', 'Satélite', Satellite],
+            ['topo', 'Topográfico', Mountain],
+          ] as const).map(([clave, etiqueta, Icono]) => (
+            <button
+              key={clave}
+              type="button"
+              onClick={() => setBaseLayer(clave)}
+              aria-pressed={baseLayer === clave}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
+                baseLayer === clave
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Icono className="w-3 h-3" /> {etiqueta}
+            </button>
+          ))}
+
+          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <button
+            type="button"
+            onClick={() => {
+              const nuevo = !measureMode;
+              setMeasureMode(nuevo);
+              measureModeRef.current = nuevo;
+              if (!nuevo) setMeasurePoints([]);
+            }}
+            aria-pressed={measureMode}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
+              measureMode
+                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Ruler className="w-3 h-3" /> {measureMode ? 'Medición activa' : 'Medir distancias'}
+          </button>
+          {measurePoints.length > 0 && (
+            <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+              {distanciaMedida.toFixed(3)} km
+              <button type="button" onClick={() => setMeasurePoints([])} className="ml-2 underline">limpiar</button>
+            </span>
+          )}
+          {measureMode && measurePoints.length < 2 && (
+            <span className="text-[11px] text-slate-500">Haz clic en el mapa para marcar puntos</span>
+          )}
+
+          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
+
+          <button
+            type="button"
+            onClick={() => setPanelPlegado(v => !v)}
+            aria-pressed={panelPlegado}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            {panelPlegado ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
+            {panelPlegado ? 'Mostrar panel' : 'Ocultar panel'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const contenedor = mapContainerRef.current;
+              if (!contenedor) return;
+              if (document.fullscreenElement) {
+                void document.exitFullscreen();
+              } else {
+                void contenedor.requestFullscreen().then(() => mapInstanceRef.current?.invalidateSize());
+              }
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+          >
+            <Maximize2 className="w-3 h-3" /> Pantalla completa
+          </button>
+          <span className="ml-auto text-[11px] text-slate-500">
+            Exportando {mapSubscribers.length} de {records.length} abonados visibles
+          </span>
         </div>
       </div>
 
       {/* Map and Side Panel Container */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Leaflet Map Box */}
-        <div className="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card overflow-hidden relative">
+        <div className={`${panelPlegado ? 'lg:col-span-12' : 'lg:col-span-8'} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card overflow-hidden relative`}>
           <div
             ref={mapContainerRef}
             className="w-full h-[540px] z-10"
@@ -968,6 +1173,14 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
               <span className="font-bold text-amber-600 dark:text-amber-400 font-mono text-[10px]">┄ RFP</span>
               <span>Coordenada de referencia</span>
             </div>
+            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+              <span className="w-2.5 h-2.5 rounded-full border-2 border-dashed border-emerald-500 inline-block"></span>
+              <span>Coordenada estimada</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
+              <span className="w-2.5 h-2.5 rounded-full bg-white inline-block ring-2 ring-rose-500"></span>
+              <span>Fuera de cobertura</span>
+            </div>
           </div>
 
           {/* Selection hint */}
@@ -988,7 +1201,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         </div>
 
         {/* Right Column: Geographic Telemetry & Inspector */}
-        <div className="lg:col-span-4 space-y-3">
+        {!panelPlegado && <div className="lg:col-span-4 space-y-3">
           {/* Radio Metric Cards */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-card p-3.5 space-y-3">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
@@ -1101,7 +1314,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
               ))}
             </div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
