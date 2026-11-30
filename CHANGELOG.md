@@ -13,6 +13,9 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Added
 
 - **Sidebar**: flyout flotante en modo colapsado (desktop); cada grupo muestra un panel (`role="menu"`) con su nombre y tabs; hover/foco/click; `Esc`, click fuera, scroll/resize, `mouseleave`; `position: fixed` (evita clipping de `overflow-y-auto`); se cierra al expandir.
+- **Sidebar**: persistencia de grupos abiertos/cerrados en `localStorage` (`sidebar-open-groups`).
+- **Sidebar**: búsqueda rápida de módulos por nombre de grupo/tab + atajo `Ctrl/Cmd+K` (expande si colapsado); móvil y desktop.
+- **Sidebar**: badges dinámicos por tab vía `dynamicBadges?: Partial<Record<AppTabId, number>>`.
 
 ## [0.3.9] - 2026-11-30
 
