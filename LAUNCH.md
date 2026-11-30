@@ -8,12 +8,12 @@
 |------------|--------|-----------|
 | **Frontend Build** | ✅ **EXITOSO** | vite build + copia a `backend/public` |
 | **Backend Tests** | ✅ **EXITOSO** | 120 tests, 461 assertions (Pest) |
-| **Frontend Tests** | ✅ **EXITOSO** | 38 tests pasando (Vitest, 7 archivos) |
-| **E2E Playwright** | ✅ **EXITOSO** | 8 tests en 6 specs (`PW_CHANNEL=chromium`) |
+| **Frontend Tests** | ✅ **EXITOSO** | 80 tests pasando (Vitest, 13 archivos) |
+| **E2E Playwright** | ✅ **EXITOSO** | **18/18** tests en 2 specs (`PW_CHANNEL=chromium`) |
 | **TypeScript** | ✅ **EXITOSO** | 0 errores (frontend, scripts y types) |
-| **PHPStan / ESLint** | ✅ **EXITOSO** | PHPStan nivel 5: 0 errores · ESLint: 0 warnings |
+| **PHPStan / ESLint** | ✅ **EXITOSO** | PHPStan nivel 5: 0 errores · ESLint: 0 errors |
 
-> Última verificación completa: **2026-11-10** (`pnpm run typecheck` + `lint` + `test` en la raíz, HEAD `1e7893b`).
+> Última verificación completa: **2026-11-30** (`pnpm run typecheck` + `lint` + `build` + `test` + `test:e2e`, HEAD `b665cbc`, release **v0.3.9**).
 
 ### 🎨 **SISTEMA DE DISEÑO UI/UX PRO MAX IMPLEMENTADO**
 
