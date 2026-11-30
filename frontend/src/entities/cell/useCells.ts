@@ -24,6 +24,7 @@ export interface CellRecord {
   bandaFrecuencia: string | null;
   capacidadCanales: number | null;
   radioCoberturaKm: number | null;
+  capacidadAbonadosPrevista?: number | null;
   latitud: number | null;
   longitud: number | null;
 }
@@ -38,6 +39,7 @@ export interface MapCell extends CellRecord {
   lng: number | null;
   coordSource: CellCoordSource;
   capacidad: number;
+  capacidadAbonadosPrevista: number | null;
   freqBand: string;
   radioCoberturaKm: number;
 }
@@ -123,6 +125,7 @@ export function toMapCell(cell: CellRecord): MapCell {
     lng: hasDbCoords ? cell.longitud : (ref?.lng ?? null),
     coordSource: hasDbCoords ? 'db' : ref ? 'reference' : 'none',
     capacidad: cell.capacidadCanales ?? ref?.capacidad ?? 120,
+    capacidadAbonadosPrevista: cell.capacidadAbonadosPrevista ?? null,
     freqBand: cell.bandaFrecuencia ?? ref?.freqBand ?? '1880 - 1900 MHz (DECT GAP)',
     radioCoberturaKm: cell.radioCoberturaKm ?? ref?.radioCoberturaKm ?? 2,
   };
