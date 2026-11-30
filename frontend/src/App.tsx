@@ -18,6 +18,8 @@ import { DataAuditView } from '@/features/data-audit/DataAuditView';
 import { InstitutionalView } from '@/features/institutional/InstitutionalView';
 import { DectLinkOperationsView } from '@/features/dect-operations/DectLinkOperationsView';
 import { GisCoverageMapView } from '@/features/gis-coverage/GisCoverageMapView';
+import { GisAnalysisView } from '@/features/gis-coverage/GisAnalysisView';
+import { GisFiltersProvider } from '@/features/gis-coverage/GisFiltersContext';
 import { RecordDetailModal } from '@/features/record-detail/RecordDetailModal';
 import { CsvUploaderModal } from '@/features/csv-upload/CsvUploaderModal';
 import { DatabaseExplorerView } from '@/features/database-explorer/DatabaseExplorerView';
@@ -158,6 +160,8 @@ export default function App() {
             onRecargarPadrón={data.loadSubscribersFromDb}
           />
         );
+      case 'gis-analisis':
+        return <GisAnalysisView records={data.records} />;
       case 'field-crews':
         return <WorkOrdersKanbanView records={data.records} />;
       case 'rf-simulation':
@@ -324,6 +328,7 @@ export default function App() {
 
   return (
     <CeldasFiltersProvider>
+    <GisFiltersProvider>
     <ErrorBoundary>
       <div className='min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans'>
         <UnifiedHeader
@@ -407,6 +412,7 @@ export default function App() {
         />
       </div>
     </ErrorBoundary>
+    </GisFiltersProvider>
     </CeldasFiltersProvider>
   );
 }

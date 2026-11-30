@@ -28,6 +28,7 @@ export const ROLE_DASHBOARDS: Record<OperadorRole, RoleDashboard> = {
 export const TAB_PERMISOS: Partial<Record<AppTabId, string>> = {
   'gps-calibration': 'subscribers.gps',
   georreferenciacion: 'subscribers.gps',
+  'gis-analisis': 'gis.coverage',
   'field-crews': 'work_orders.manage',
   dect: 'subscribers.status',
   'rf-simulation': 'rf.simulate',

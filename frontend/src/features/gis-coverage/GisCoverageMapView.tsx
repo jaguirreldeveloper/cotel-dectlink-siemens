@@ -1,17 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { filterRecords } from '@/shared/utils/recordFilters';
-import { Input } from '@/shared/ui/Input';
-import { Select } from '@/shared/ui/Select';
 import L from 'leaflet';
 import {
-  Radio,
   Download,
-  Search,
   Crosshair,
   Globe,
   Link2,
-  Eye,
-  EyeOff,
   X,
   Users,
   MapPin,
@@ -19,14 +13,12 @@ import {
   Maximize2,
   Ruler,
   Layers,
-  Satellite,
-  Mountain,
-  PanelLeftClose,
-  PanelLeftOpen,
   Gauge,
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
 import { calculateDistanceKm } from '@/entities/subscriber/analysis';
+import { useNavigate } from 'react-router-dom';
+import { useGisFilters, type BaseLayerId } from './GisFiltersContext';
 import { downloadTextFile } from '@/shared/utils/downloadTextFile';
 import { escapeXmlText } from '@/shared/utils/xml';
 import { MapCell, resolveCellName, useCells } from '@/entities/cell/useCells';
@@ -46,9 +38,6 @@ interface GisCoverageMapViewProps {
     details?: { fallaDescripcion?: string; deudaMeses?: number; tiempoDepositoMeses?: number }
   ) => void;
 }
-
-type LinkMode = 'all' | 'selected' | 'none';
-type BaseLayerId = 'osm' | 'satellite' | 'topo';
 
 const BASE_LAYERS: Record<BaseLayerId, { url: string; attribution: string; maxZoom: number }> = {
   osm: {
@@ -143,6 +132,8 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   onSelectRecord,
 }) => {
   const { mapCells, byId: cellsById, isLoading: cellsLoading } = useCells();
+  const navigate = useNavigate();
+  const filtros = useGisFilters();
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -155,26 +146,31 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
   const densityLayerRef = useRef<L.LayerGroup | null>(null);
   const measureModeRef = useRef(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('');
-  const [filterCelda, setFilterCelda] = useState<string>('');
-  const [filterPrecision, setFilterPrecision] = useState<'todos' | 'reales' | 'estimados' | 'fuera'>('todos');
+  const {
+    search: searchQuery,
+    estado: filterStatus,
+    celda: filterCelda,
+    precision: filterPrecision,
+    sobrecapacidad: filterSobrecapacidad,
+    mapaBase: baseLayer, densidad: densityMode,
+    radios: showCellRadii, nombres: showCellNames, enlaces: linkMode,
+  } = filtros;
   const [selectedCellId, setSelectedCellId] = useState<number | null>(null);
   const [selectedSubNro, setSelectedSubNro] = useState<number | null>(null);
-  const [showCellRadii, setShowCellRadii] = useState(true);
-  const [showCellNames, setShowCellNames] = useState(true);
-  const [linkMode, setLinkMode] = useState<LinkMode>('selected');
   const [zoom, setZoom] = useState(12);
-  const [baseLayer, setBaseLayer] = useState<BaseLayerId>('osm');
-  const [panelPlegado, setPanelPlegado] = useState(false);
+  const [panelPlegado, setPanelPlegado] = useState(true);
+  const [leyendaVisible, setLeyendaVisible] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [measurePoints, setMeasurePoints] = useState<L.LatLngTuple[]>([]);
-  const [densityMode, setDensityMode] = useState(false);
-  const [filterSobrecapacidad, setFilterSobrecapacidad] = useState(false);
 
   useEffect(() => {
     measureModeRef.current = measureMode;
   }, [measureMode]);
+
+  // El panel lateral solo aparece cuando hay una selección (drawer contextual).
+  useEffect(() => {
+    setPanelPlegado(selectedCellId === null && selectedSubNro === null);
+  }, [selectedCellId, selectedSubNro]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -207,14 +203,6 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       return true;
     });
   }, [records, searchQuery, filterStatus, filterCelda, filterPrecision, cellsById, filterSobrecapacidad, mapCells]);
-
-  const fueraDeRadio = useMemo(
-    () => mapSubscribers.filter(r => {
-      const celda = cellsById.get(Number(r.celda));
-      return celda !== undefined && (r.distanciaKm || 0) > celda.radioCoberturaKm;
-    }),
-    [mapSubscribers, cellsById]
-  );
 
   interface CellStat {
     id: number;
@@ -981,7 +969,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setLinkMode(linkMode === 'selected' ? 'all' : 'selected')}
+          onClick={() => filtros.setEnlaces(linkMode === 'selected' ? 'all' : 'selected')}
           className="px-2.5 py-1.5 text-[11px] font-semibold rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {linkMode === 'all' ? 'Ver solo esta celda' : 'Comparar con todas'}
@@ -1030,220 +1018,22 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
           </div>
         </div>
 
-        {/* Filter controls row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-          {/* Search */}
-          <Input
-            size="sm"
-            type="text"
-            icon={Search}
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Buscar abonado, teléfono o calle..."
-            aria-label="Buscar en el mapa"
-          />
-
-          {/* Status filter */}
-          <Select
-            size="sm"
-            value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value)}
-            aria-label="Filtrar por estado"
-            className="font-medium"
-          >
-            <option value="">Todos los Estados ({records.length})</option>
-            <option value="C/SERV.">Activos Con Servicio</option>
-            <option value="EN DEPOSITO">En Depósito (Custodia)</option>
-            <option value="CORTE X MORA">Corte por Falta de Pago</option>
-            <option value="FALLA TECNICA">Falla Técnica de Radio DECT</option>
-            <option value="S/SERV.">Sin Servicio / Baja</option>
-          </Select>
-
-          {/* Cell filter */}
-          <Select
-            size="sm"
-            value={filterCelda}
-            onChange={e => {
-              setFilterCelda(e.target.value);
-              if (e.target.value) handleFocusStation(Number(e.target.value));
-            }}
-            aria-label="Filtrar por celda"
-            className="font-medium"
-          >
-            <option value="">Todas las Celdas Siemens</option>
-            {mapCells.map(cell => (
-              <option key={cell.id} value={cell.id}>
-                RFP {cell.id} - {cell.displayName}
-              </option>
-            ))}
-          </Select>
-
-          {/* Link mode */}
-          <Select
-            size="sm"
-            value={linkMode}
-            onChange={e => setLinkMode(e.target.value as LinkMode)}
-            aria-label="Modo de enlaces celda-abonado"
-            className="font-medium"
-          >
-            <option value="selected">Enlaces: solo selección</option>
-            <option value="all">Enlaces: todos</option>
-            <option value="none">Enlaces: ninguno</option>
-          </Select>
-
-          {/* Toggle Cell Radii */}
-          <button
-            onClick={() => setShowCellRadii(!showCellRadii)}
-            aria-pressed={showCellRadii}
-            className={`p-1.5 rounded border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
-              showCellRadii
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            <Radio className="w-3.5 h-3.5" />
-            <span>{showCellRadii ? 'Ocultar radios' : 'Mostrar radios'}</span>
-          </button>
-
-          {/* Toggle Cell Names */}
-          <button
-            onClick={() => setShowCellNames(!showCellNames)}
-            aria-pressed={showCellNames}
-            className={`p-1.5 rounded border text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
-              showCellNames
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            {showCellNames ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span>{showCellNames ? 'Nombres visibles' : 'Nombres ocultos'}</span>
-          </button>
-
-          {/* Precisión de coordenadas */}
-          <Select
-            size="sm"
-            value={filterPrecision}
-            onChange={e => setFilterPrecision(e.target.value as typeof filterPrecision)}
-            aria-label="Filtrar por precisión de coordenadas"
-            className="font-medium"
-          >
-            <option value="todos">Todas las precisiones</option>
-            <option value="reales">Solo coordenadas reales</option>
-            <option value="estimados">Solo estimadas</option>
-            <option value="fuera">Fuera de cobertura ({fueraDeRadio.length})</option>
-          </Select>
-        </div>
-
-        {/* Herramientas de mapa */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5" /> Mapa base:
-          </span>
-          {([
-            ['osm', 'OSM', Globe],
-            ['satellite', 'Satélite', Satellite],
-            ['topo', 'Topográfico', Mountain],
-          ] as const).map(([clave, etiqueta, Icono]) => (
-            <button
-              key={clave}
-              type="button"
-              onClick={() => setBaseLayer(clave)}
-              aria-pressed={baseLayer === clave}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
-                baseLayer === clave
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Icono className="w-3 h-3" /> {etiqueta}
-            </button>
-          ))}
-
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
+        <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-[11px]">
           <button
             type="button"
-            onClick={() => {
-              const nuevo = !measureMode;
-              setMeasureMode(nuevo);
-              measureModeRef.current = nuevo;
-              if (!nuevo) setMeasurePoints([]);
-            }}
-            aria-pressed={measureMode}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
-              measureMode
-                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
+            onClick={() => navigate('/gis-analisis')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
           >
-            <Ruler className="w-3 h-3" /> {measureMode ? 'Medición activa' : 'Medir distancias'}
+            <Gauge className="w-3.5 h-3.5" /> Abrir análisis
           </button>
-          {measurePoints.length > 0 && (
-            <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
-              {distanciaMedida.toFixed(3)} km
-              <button type="button" onClick={() => setMeasurePoints([])} className="ml-2 underline">limpiar</button>
+          <span className="text-slate-500">
+            {mapSubscribers.length} de {records.length} abonados visibles
+          </span>
+          {(filterStatus || filterCelda || filterPrecision !== 'todos' || filterSobrecapacidad) && (
+            <span className="rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 px-2 py-0.5 font-semibold">
+              filtros activos
             </span>
           )}
-          {measureMode && measurePoints.length < 2 && (
-            <span className="text-[11px] text-slate-500">Haz clic en el mapa para marcar puntos</span>
-          )}
-
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
-          <button
-            type="button"
-            onClick={() => setDensityMode(v => !v)}
-            aria-pressed={densityMode}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
-              densityMode
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            <Gauge className="w-3 h-3" /> {densityMode ? 'Ocultar densidad' : 'Densidad / capacidad'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterSobrecapacidad(v => !v)}
-            aria-pressed={filterSobrecapacidad}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition ${
-              filterSobrecapacidad
-                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
-                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-            }`}
-          >
-            Solo sobrecapacidad ({celdasSobrecapacidad.length})
-          </button>
-
-          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" />
-
-          <button
-            type="button"
-            onClick={() => setPanelPlegado(v => !v)}
-            aria-pressed={panelPlegado}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            {panelPlegado ? <PanelLeftOpen className="w-3 h-3" /> : <PanelLeftClose className="w-3 h-3" />}
-            {panelPlegado ? 'Mostrar panel' : 'Ocultar panel'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const contenedor = mapContainerRef.current;
-              if (!contenedor) return;
-              if (document.fullscreenElement) {
-                void document.exitFullscreen();
-              } else {
-                void contenedor.requestFullscreen().then(() => mapInstanceRef.current?.invalidateSize());
-              }
-            }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            <Maximize2 className="w-3 h-3" /> Pantalla completa
-          </button>
-          <span className="ml-auto text-[11px] text-slate-500">
-            Exportando {mapSubscribers.length} de {records.length} abonados visibles
-          </span>
         </div>
       </div>
 
@@ -1259,8 +1049,63 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
             aria-label="Mapa GIS de celdas y abonados"
           />
 
-          {/* Map Legend Overlay */}
-          <div className="absolute bottom-3 left-3 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-md text-[11px] space-y-1">
+          {/* Barra flotante mínima: el mapa queda despejado */}
+          <div className="absolute top-3 right-3 z-20 flex items-center gap-1 rounded-lg bg-slate-900/90 p-1 shadow-md">
+            <button
+              type="button"
+              onClick={() => setLeyendaVisible(v => !v)}
+              aria-label="Mostrar referencias"
+              title="Referencias"
+              className={`p-1.5 rounded text-white hover:bg-white/10 ${leyendaVisible ? 'bg-emerald-600' : ''}`}
+            >
+              <Layers className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nuevo = !measureMode;
+                setMeasureMode(nuevo);
+                measureModeRef.current = nuevo;
+                if (!nuevo) setMeasurePoints([]);
+              }}
+              aria-label="Medir distancias"
+              title="Medir distancias"
+              className={`p-1.5 rounded text-white hover:bg-white/10 ${measureMode ? 'bg-amber-500' : ''}`}
+            >
+              <Ruler className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => filtros.setDensidad(!filtros.densidad)}
+              aria-label="Alternar densidad"
+              title="Densidad / capacidad"
+              className={`p-1.5 rounded text-white hover:bg-white/10 ${filtros.densidad ? 'bg-indigo-500' : ''}`}
+            >
+              <Gauge className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const contenedor = mapContainerRef.current;
+                if (!contenedor) return;
+                if (document.fullscreenElement) void document.exitFullscreen();
+                else void contenedor.requestFullscreen().then(() => mapInstanceRef.current?.invalidateSize());
+              }}
+              aria-label="Pantalla completa"
+              title="Pantalla completa"
+              className="p-1.5 rounded text-white hover:bg-white/10"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+          </div>
+          {measureMode && measurePoints.length > 0 && (
+            <div className="absolute top-3 left-3 z-20 rounded-lg bg-amber-500 text-white text-[11px] font-mono px-2 py-1 shadow">
+              {distanciaMedida.toFixed(3)} km
+            </div>
+          )}
+
+          {/* Map Legend Overlay (plegable) */}
+          {leyendaVisible && <div className="absolute bottom-3 left-3 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-md text-[11px] space-y-1">
             <span className="font-bold text-slate-800 dark:text-slate-200 block text-[10px] uppercase tracking-wider mb-1">
               Referencias de Red
             </span>
@@ -1300,7 +1145,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/40 border border-emerald-500 inline-block"></span>
               <span>Ocupación por celda (&lt;70 % / 70–100 % / &gt;100 %)</span>
             </div>
-          </div>
+          </div>}
 
           {/* Selection hint */}
           {(selectedCell || selectedSub) && (
