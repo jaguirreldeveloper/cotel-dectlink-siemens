@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { EnrichedSubscriberRecord, OperationalStatus } from '@/entities/subscriber/types';
 import { downloadTextFile } from '@/shared/utils/downloadTextFile';
+import { escapeXmlText } from '@/shared/utils/xml';
 import { MapCell, resolveCellName, useCells } from '@/entities/cell/useCells';
 import {
   buildCellLinks,
@@ -68,16 +69,7 @@ function statusColor(status: string): string {
 }
 
 function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(/[&<>"']/g, ch => {
-    const map: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    };
-    return map[ch];
-  });
+  return escapeXmlText(value);
 }
 
 function cellPopupHtml(cell: MapCell, subscriberCount: number): string {
