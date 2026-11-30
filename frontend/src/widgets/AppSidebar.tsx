@@ -29,23 +29,14 @@ import {
   Layers3,
   Info,
   X,
-  Pin,
 } from 'lucide-react';
 import { AppTabId } from '@/routes';
 import type { Operador } from '@/features/auth/types';
 import { puedeVerTab } from '@/shared/utils/roleDashboards';
 
-/** Busca una tab por id en todos los grupos. */
-function findNavTab(id: string): NavTab | undefined {
-  for (const g of NAV_GROUPS) {
-    const t = g.tabs.find(tab => tab.id === id);
-    if (t) return t;
-  }
-  return undefined;
-}
-
 /** Configuración de la navegación por grupos semánticos */
-interface NavGroup {  id: string;
+interface NavGroup {
+  id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   color: string;
@@ -214,36 +205,6 @@ export function AppSidebar({
       : [...prev, groupId]);
   };
 
-  // ---- Accesos recientes / fijados (persistidos) ----
-  const [pinnedTabs, setPinnedTabs] = useState<AppTabId[]>(() => {
-    try {
-      const saved = localStorage.getItem('sidebar-pinned-tabs');
-      const parsed = saved ? (JSON.parse(saved) as unknown) : null;
-      if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string').filter(id => !!findNavTab(id)) as AppTabId[];
-    } catch { /* noop */ }
-    return [];
-  });
-  const [recentTabs, setRecentTabs] = useState<AppTabId[]>(() => {
-    try {
-      const saved = localStorage.getItem('sidebar-recent-tabs');
-      const parsed = saved ? (JSON.parse(saved) as unknown) : null;
-      if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string').filter(id => !!findNavTab(id)).slice(0, 5) as AppTabId[];
-    } catch { /* noop */ }
-    return [];
-  });
-
-  useEffect(() => { try { localStorage.setItem('sidebar-pinned-tabs', JSON.stringify(pinnedTabs)); } catch { /* noop */ } }, [pinnedTabs]);
-  useEffect(() => { try { localStorage.setItem('sidebar-recent-tabs', JSON.stringify(recentTabs)); } catch { /* noop */ } }, [recentTabs]);
-
-  const togglePinned = useCallback((id: AppTabId) => {
-    setPinnedTabs(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
-  }, []);
-
-  const handleTabChange = useCallback((id: AppTabId) => {
-    onTabChange(id);
-    setRecentTabs(prev => [id, ...prev.filter(t => t !== id)].slice(0, 5));
-  }, [onTabChange]);
-
   // Persistir grupos abiertos/cerrados entre sesiones.
   useEffect(() => {
     try {
@@ -389,96 +350,45 @@ export function AppSidebar({
     const isActive = activeTab === tab.id;
     const count = badgeFor(tab);
     const forceLabels = opts?.forceLabels ?? false;
-    const isPinned = pinnedTabs.includes(tab.id);
 
     return (
-      <div key={tab.id} className="flex items-center gap-1 group">
-        <button
-          type="button"
-          onClick={() => {
-            handleTabChange(tab.id);
-            if (isMobile) closeMobile();
-            closeFlyout();
-          }}
-          aria-current={isActive ? 'page' : undefined}
-          className={`flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2 min-h-[44px] rounded-md transition-colors text-left touch-target
-            ${isActive
-              ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 font-semibold'
-              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
-            }
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() => {
+          onTabChange(tab.id);
+          if (isMobile) closeMobile();
+          closeFlyout();
+        }}
+        aria-current={isActive ? 'page' : undefined}
+        className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] rounded-md transition-colors text-left touch-target
+          ${isActive
+            ? 'bg-brand-500/10 text-brand-700 dark:text-brand-300 font-semibold'
+            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
+          }
+        `}
+        title={isCollapsed && !isMobile ? tab.label : ''}
+      >
+        <tab.icon
+          className={`w-4 h-4 flex-shrink-0
+            ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'}
           `}
-          title={isCollapsed && !isMobile ? tab.label : ''}
-        >
-          <tab.icon
-            className={`w-4 h-4 flex-shrink-0
-              ${isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'}
-            `}
-            aria-hidden="true"
-          />
-          {(!isCollapsed || isMobile || forceLabels) && (
-            <span className="text-xs truncate flex-1">{tab.label}</span>
-          )}
-          {count !== undefined && count > 0 && (!isCollapsed || isMobile || forceLabels) && (
-            <span className={`ml-auto font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
-              isActive ? 'bg-brand-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-            }`}>
-              {count}
-            </span>
-          )}
-          {isActive && (!isCollapsed || forceLabels) && !isMobile && (
-            <span className="w-1 h-4 bg-brand-600 dark:bg-brand-500 rounded-full ml-1" aria-hidden="true" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => togglePinned(tab.id)}
-          aria-label={isPinned ? 'Quitar fijado del módulo' : 'Fijar módulo'}
-          aria-pressed={isPinned}
-          title={isPinned ? 'Quitar fijado' : 'Fijar'}
-          className="shrink-0 p-1.5 rounded-md text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        >
-          <Pin className={`w-3.5 h-3.5 ${isPinned ? 'fill-current text-brand-600' : ''}`} />
-        </button>
-      </div>
-    );
-  };
-
-  // Fijados / Recientes resueltos (respetan permisos; recientes excluyen fijados).
-  const pinnedResolved = useMemo(() => pinnedTabs
-    .map(id => findNavTab(id))
-    .filter((t): t is NavTab => !!t && puedeVerTab(operador, t.id)), [pinnedTabs, operador]);
-  const recentResolved = useMemo(() => recentTabs
-    .filter(id => !pinnedTabs.includes(id))
-    .map(id => findNavTab(id))
-    .filter((t): t is NavTab => !!t && puedeVerTab(operador, t.id))
-    .slice(0, 5), [recentTabs, pinnedTabs, operador]);
-  const sectionTabIds = useMemo(() => {
-    const s = new Set<string>();
-    pinnedResolved.forEach(t => s.add(t.id));
-    recentResolved.forEach(t => s.add(t.id));
-    return s;
-  }, [pinnedResolved, recentResolved]);
-
-  // Secciones "Fijados" / "Recientes" (ocultas al buscar).
-  const renderSections = (isMobile: boolean) => {
-    if (navQuery.trim().length > 0) return null;
-    if (pinnedResolved.length === 0 && recentResolved.length === 0) return null;
-
-    return (
-      <>
-        {pinnedResolved.length > 0 && (
-          <div className="space-y-1" aria-label="Fijados">
-            <p className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Fijados</p>
-            {pinnedResolved.map(tab => renderTab(tab, isMobile))}
-          </div>
+          aria-hidden="true"
+        />
+        {(!isCollapsed || isMobile || forceLabels) && (
+          <span className="text-xs truncate flex-1">{tab.label}</span>
         )}
-        {recentResolved.length > 0 && (
-          <div className="space-y-1" aria-label="Recientes">
-            <p className="px-2.5 py-1 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Recientes</p>
-            {recentResolved.map(tab => renderTab(tab, isMobile))}
-          </div>
+        {count !== undefined && count > 0 && (!isCollapsed || isMobile || forceLabels) && (
+          <span className={`ml-auto font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+            isActive ? 'bg-brand-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+          }`}>
+            {count}
+          </span>
         )}
-      </>
+        {isActive && (!isCollapsed || forceLabels) && !isMobile && (
+          <span className="w-1 h-4 bg-brand-600 dark:bg-brand-500 rounded-full ml-1" aria-hidden="true" />
+        )}
+      </button>
     );
   };
 
@@ -493,9 +403,6 @@ export function AppSidebar({
     // Modo colapsado en desktop: flyout flotante en vez de acordeón.
     const flyoutMode = isCollapsed && !isMobile;
     const isFlyoutOpen = flyoutGroupId === group.id;
-    // No duplicar tabs ya mostrados en Fijados/Recientes.
-    const sectionsShown = navQuery.trim().length === 0 && (isMobile || !isCollapsed);
-    const groupTabs = sectionsShown ? group.tabs.filter(t => !sectionTabIds.has(t.id)) : group.tabs;
 
     if (flyoutMode) {
       return (
@@ -571,7 +478,7 @@ export function AppSidebar({
         </button>
         {(!isCollapsed || isMobile) && isOpen && (
           <div className="ml-2 pl-2 space-y-0.5 border-l border-slate-200 dark:border-slate-800">
-            {groupTabs.map(tab => renderTab(tab, isMobile))}
+            {group.tabs.map(tab => renderTab(tab, isMobile))}
           </div>
         )}
       </div>
@@ -636,7 +543,6 @@ export function AppSidebar({
                   </button>
                 )}
               </div>
-              {renderSections(true)}
               {gruposFiltrados.map(group => renderGroup(group, true))}
             </nav>
           </aside>
@@ -685,7 +591,6 @@ export function AppSidebar({
               )}
             </div>
           )}
-          {!isCollapsed && renderSections(false)}
           {gruposFiltrados.map(group => renderGroup(group, false))}
         </nav>
 
