@@ -1,47 +1,40 @@
 import { test, expect } from '@playwright/test';
 import { seedAdminSession } from './helpers';
 
-/** Humo de las herramientas avanzadas de Cobertura GIS. */
-test('GIS ofrece capas, precisión, medición y exportación filtrada', async ({ page, request }) => {
+/** Humo de la separación entre mapa limpio y panel de análisis GIS. */
+test('mapa limpio y panel de análisis GIS con filtros compartidos', async ({ page, request }) => {
   const sesion = await seedAdminSession(page, request);
   expect(sesion, 'login de prueba').not.toBeNull();
 
   const erroresPagina: string[] = [];
   page.on('pageerror', err => erroresPagina.push(String(err)));
 
+  // El mapa queda despejado: solo barra flotante, sin filtros ni ranking.
   await page.goto('/map');
   await expect(page.getByText(/Sistema de Información Geográfica/)).toBeVisible();
-
-  await expect(page.getByRole('button', { name: 'Satélite' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Topográfico' })).toBeVisible();
-  await expect(page.getByLabel('Filtrar por precisión de coordenadas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir análisis' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Medir distancias' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Ocultar panel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Alternar densidad' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pantalla completa' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Densidad / capacidad' })).toBeVisible();
-  await expect(page.getByText('Ocupación por celda', { exact: true })).toBeVisible();
-  await expect(page.getByText(/sobrecapacidad/).first()).toBeVisible();
+  await expect(page.getByLabel('Filtrar por precisión de coordenadas')).toHaveCount(0);
+  await expect(page.getByText('Ocupación por celda', { exact: true })).toHaveCount(0);
+
+  // Navegación al panel de análisis con los controles.
+  await page.getByRole('button', { name: 'Abrir análisis' }).click();
+  await expect(page).toHaveURL(/\/gis-analisis/);
+  await expect(page.getByRole('heading', { name: 'Panel de Análisis GIS' })).toBeVisible();
+  await expect(page.getByLabel('Filtrar por precisión')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Solo sobrecapacidad/ })).toBeVisible();
+  await expect(page.getByText('Ocupación por celda')).toBeVisible();
   await expect(page.getByText(/Exportando \d+ de \d+ abonados visibles/)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Satélite' }).click();
-  await expect(page.getByRole('button', { name: 'Satélite' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Filtrar por precisión').selectOption('reales');
+  await expect(page.getByLabel('Filtrar por precisión')).toHaveValue('reales');
 
-  await page.getByLabel('Filtrar por precisión de coordenadas').selectOption('reales');
-  await expect(page.getByLabel('Filtrar por precisión de coordenadas')).toHaveValue('reales');
-
-  await page.getByRole('button', { name: 'Medir distancias' }).click();
-  await expect(page.getByRole('button', { name: 'Medición activa' })).toBeVisible();
-  await expect(page.getByText('Haz clic en el mapa para marcar puntos')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Densidad / capacidad' }).click();
-  await expect(page.getByRole('button', { name: 'Ocultar densidad' })).toBeVisible();
-
-  await page.getByRole('button', { name: /Solo sobrecapacidad/ }).click();
-  await expect(page.getByRole('button', { name: /Solo sobrecapacidad/ })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: /Solo sobrecapacidad/ }).click();
-
-  await page.getByRole('button', { name: 'Ocultar panel' }).click();
-  await expect(page.getByRole('button', { name: 'Mostrar panel' })).toBeVisible();
+  // El filtro compartido vuelve al mapa.
+  await page.getByRole('button', { name: /Ver en el mapa/ }).click();
+  await expect(page).toHaveURL(/\/map/);
+  await expect(page.getByText('filtros activos')).toBeVisible();
 
   expect(erroresPagina, 'sin pageerror').toEqual([]);
 });

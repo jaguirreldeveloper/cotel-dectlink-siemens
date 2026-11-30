@@ -8,6 +8,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.6] - 2026-11-30
+
+### Changed
+
+- GIS y Mapas se separa en dos vistas: **Cobertura GIS** queda con el mapa limpio (barra flotante mínima, leyenda plegable e inspector contextual) y **Panel de Análisis** (`/gis-analisis`) concentra búsqueda, filtros, densidad, ranking de ocupación y exportación.
+- Los filtros se comparten entre ambas vistas mediante `GisFiltersContext`; el botón «Ver en el mapa» conserva la selección y «Abrir análisis» vuelve al panel.
+
 ## [0.3.5] - 2026-11-30
 
 ### Added
@@ -143,7 +150,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
 [0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5
 [0.3.4]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.4
 [0.3.3]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.3

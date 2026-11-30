@@ -94,6 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
     tabs: [
       { id: 'map', label: 'Cobertura GIS', icon: Globe, badgeColor: 'bg-green-500' },
       { id: 'georreferenciacion', label: 'Georreferenciación', icon: MapPin, badgeColor: 'bg-emerald-500', roles: ['SUPERADMIN', 'ADMIN'] },
+      { id: 'gis-analisis', label: 'Panel de Análisis', icon: BarChart2, badgeColor: 'bg-indigo-500' },
     ],
   },
   {
