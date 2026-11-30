@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database, FileSpreadsheet, RefreshCw, Printer, Cloud, Menu, X, ShieldAlert, LogOut, Upload, Sun, Moon } from 'lucide-react';
+import { Database, FileSpreadsheet, RefreshCw, Printer, Cloud, Menu, ShieldAlert, LogOut, Upload, Sun, Moon } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { Operador } from '@/features/auth';
 import { roleBadgeClasses, roleLabel } from '@/shared/utils/roles';
@@ -22,8 +22,6 @@ interface UnifiedHeaderProps {
   onOpenDatabase: () => void;
   onOpenSupabaseMigration: () => void;
   onOpenGitMigration: () => void;
-  onToggleSidebar: () => void;
-  sidebarCollapsed: boolean;
   onOpenMobileSidebar: () => void;
   operador?: Operador | null;
   onLogout?: () => void;
@@ -32,7 +30,7 @@ interface UnifiedHeaderProps {
 }
 
 export function UnifiedHeader(props: UnifiedHeaderProps) {
-  const { dataSource, rawCount, loadAttempt, maxLoadAttempts, sidebarCollapsed } = props;
+  const { dataSource, rawCount, loadAttempt, maxLoadAttempts } = props;
   const { isDark, toggleTheme } = useTheme();
 
   return (
@@ -77,15 +75,6 @@ export function UnifiedHeader(props: UnifiedHeaderProps) {
                 aria-label='Abrir menú de navegación'
               >
                 <Menu className='w-5 h-5' />
-              </button>
-
-              <button
-                className='hidden lg:flex p-1.5 rounded-lg hover:bg-slate-800 transition text-slate-400'
-                onClick={props.onToggleSidebar}
-                aria-label={sidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
-                aria-expanded={!sidebarCollapsed}
-              >
-                {sidebarCollapsed ? <X className='w-5 h-5' /> : <Menu className='w-5 h-5' />}
               </button>
 
               <div className='flex items-center gap-2 shrink-0'>
