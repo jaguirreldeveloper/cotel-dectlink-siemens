@@ -8,6 +8,18 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.2] - 2026-11-30
+
+### Fixed
+
+- KML para Google Earth: caracteres de control `0x1F` en dos titulares importados del Excel causaban `not well-formed (invalid token)`. Se saneó el CSV versionado, PostgreSQL y el exportador (nuevo `escapeXmlText`).
+- KML corregido disponible en el Desktop (`cotel_dectlink_google_earth_2026-11-30-corregido.kml`), validado con parser XML (1104 placemarks).
+
+### Added
+
+- Test unitario del saneador XML (5 tests frontend).
+- Migración idempotente `sanitizar_caracteres_control_clientes` (espejo Supabase).
+
 ## [0.3.1] - 2026-11-27
 
 ### Added
@@ -101,7 +113,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.2
 [0.3.1]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.1
 [0.3.0]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.0
 [0.2.0]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.2.0

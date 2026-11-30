@@ -63,7 +63,7 @@ frontend/                     SPA React 19 (FSD: entities/features/shared/widget
   src/widgets/                Navbar, AppTabs, AppSidebar, DataSourceBar, ExecutiveReport, etc.
   src/demo/                   Datos demo de respaldo (fallback offline siempre etiquetado)
   playwright/                 8 specs / 14 tests e2e de humo (backend real; CI con SQLite aislado)
-  tests/                      Vitest: 75 tests en 12 archivos (geo, paginación, filtros, roles, permisos, dashboards, escala, columnas, resumen)
+  tests/                      Vitest: 80 tests en 13 archivos (geo, paginación, filtros, roles, permisos, dashboards, escala, columnas, resumen, XML/KML)
 scripts/                      @cotel/scripts: ETL/verificación (CLI commander)
   src/cli.ts                  Entrada: pnpm --filter scripts db:load|db:check|db:verify|db:clean|smoke
   src/commands/               load-consolidado, db-check, db-verify, cleanup-pruebas, smoke
@@ -328,7 +328,7 @@ Hay dos entornos con sus propios `.env`:
 ## ✅ Verificación
 
 - `pnpm run lint` — TypeScript estricto sin errores.
-- `pnpm run test` — Vitest **75 tests** (frontend, 12 archivos) + Pest **190 tests / 938 assertions** (backend, 6 omitidos en SQLite: triggers y CHECK de PostgreSQL); `scripts` sin tests (sale 0).
+- `pnpm run test` — Vitest **80 tests** (frontend, 13 archivos) + Pest **190 tests / 938 assertions** (backend, 6 omitidos en SQLite: triggers y CHECK de PostgreSQL); `scripts` sin tests (sale 0).
 - **Suite PostgreSQL local** (obligatoria cuando se toquen migraciones/triggers): crear BD descartable `cotel_dectlink_test` con `CREATE DATABASE cotel_dectlink_test OWNER cotel` (el rol `cotel` no tiene `CREATEDB`), preparar con `$env:DB_CONNECTION='pgsql'; $env:DB_DATABASE='cotel_dectlink_test'; php artisan migrate:fresh --force` y correr `php artisan test --compact` con esas mismas variables. **Suite completa: 190/190 en PostgreSQL** (sin omitidos), ahora usable como gate. Las migraciones ya no siembran datos: las semillas viven en los seeders, así que PostgreSQL y SQLite arrancan igual. `CellsUpdatedAtTest` y `CellIntegrityTest` pasan 11/11 (trigger de auditoría, solapes, CHECK y `updated_at` incluidos).
 - `pnpm run build` — build de producción (Vite/Rolldown) correcto, sin fugas de módulos Node al navegador.
 - `pnpm run db:check` — esquema sincronizado (10 tablas sin deriva: tipos, nulabilidad, CHECK y FK).
@@ -360,7 +360,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 **Arquitectura actual**: monorepo pnpm (`frontend/` React 19 + TypeScript, `backend/` Laravel 13 / PHP 8.4, `scripts/` ETL, `packages/types`), PostgreSQL (local `cotel_dectlink` / Supabase), SPA servida por Laravel en producción y por Vite en desarrollo. Autorización con catálogo único en `backend/config/permissions.php`, middleware `permission:` y permisos efectivos en `/api/auth/me` (`rol ∪ extras − denegados`).
 
-**Entregas completas y sincronizadas en `main`** (versión **0.3.1**, tag `v0.3.1`; historial en `CHANGELOG.md`):
+**Entregas completas y sincronizadas en `main`** (versión **0.3.2**, tag `v0.3.2`; historial en `CHANGELOG.md`):
 
 - Panel de Celdas (RFP): KPIs, filtros, subcentral inline, detalle con bitácora, modal con mapa Leaflet y validación de rangos.
 - Escala del padrón: `/api/subscribers/page` y `/summary` agregados en SQL, preparado para 100.000 líneas.
@@ -383,7 +383,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 - Portal demo: `/?portal=1&token=demo-token-mi-linea`.
 - Si los servidores se cancelan al reiniciar: `php artisan serve --port=8010` en `backend/` y `npx vite --host 127.0.0.1 --port 5173 --strictPort` en `frontend/`.
 
-**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test` (75 FE + 190 BE), `pnpm run build`, `pnpm test:e2e` (16/16 con `PW_CHANNEL=chromium`). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
+**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test` (80 FE + 190 BE), `pnpm run build`, `pnpm test:e2e` (16/16 con `PW_CHANNEL=chromium`). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
 
 **Estado al cierre de la sesión (continúa el lunes)**:
 
@@ -397,7 +397,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 ## 🛠️ Cambios recientes
 
-El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.1** (tag `v0.3.1`).
+El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.2** (tag `v0.3.2`).
 
 ---
 
