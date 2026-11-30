@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Layers3,
   Info,
+  X,
 } from 'lucide-react';
 import { AppTabId } from '@/routes';
 import type { Operador } from '@/features/auth/types';
@@ -270,12 +271,44 @@ export function AppSidebar({
     };
   }, [flyoutGroupId, closeFlyout]);
 
+  // Búsqueda rápida de módulos + atajo Ctrl/Cmd+K.
+  const [navQuery, setNavQuery] = useState('');
+  const navSearchRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isCollapsed) {
+          toggleCollapse();
+          setTimeout(() => navSearchRef.current?.focus(), 0);
+        } else {
+          navSearchRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isCollapsed, toggleCollapse]);
+
   // Módulos visibles según los permisos efectivos del operador (misma regla
   // que visibleTabIds y que el backend: nunca solo una lista de roles).
   const gruposVisibles = useMemo(() => NAV_GROUPS.map(group => ({
     ...group,
     tabs: group.tabs.filter(tab => puedeVerTab(operador, tab.id)),
   })).filter(group => group.tabs.length > 0), [operador]);
+
+  // Búsqueda rápida de módulos: filtra grupos y tabs por nombre.
+  const gruposFiltrados = useMemo(() => {
+    const q = navQuery.trim().toLowerCase();
+    if (!q) return gruposVisibles;
+    return gruposVisibles
+      .map(g => {
+        const labelMatch = g.label.toLowerCase().includes(q);
+        return { ...g, tabs: labelMatch ? g.tabs : g.tabs.filter(t => t.label.toLowerCase().includes(q)) };
+      })
+      .filter(g => g.tabs.length > 0 || g.label.toLowerCase().includes(q));
+  }, [gruposVisibles, navQuery]);
 
   // Persistir estado colapsado cuando no se controla externamente
   useEffect(() => {
@@ -348,7 +381,7 @@ export function AppSidebar({
   };
 
   const renderGroup = (group: NavGroup, isMobile: boolean) => {
-    const isOpen = openGroups.includes(group.id);
+    const isOpen = openGroups.includes(group.id) || navQuery.trim().length > 0;
     const hasActiveTab = group.tabs.some(t => t.id === activeTab);
     const activeCount = group.tabs.reduce((sum, t) => {
       const c = t.id === 'table' ? recordCount : t.id === 'audit' ? auditIssueCount : t.badge;
@@ -480,7 +513,25 @@ export function AppSidebar({
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto p-3 space-y-3" aria-label="Navegación principal">
-              {gruposVisibles.map(group => renderGroup(group, true))}
+              <div className="px-2.5 pb-2 relative">
+                <Search className="w-3.5 h-3.5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <input
+                  ref={navSearchRef}
+                  type="text"
+                  value={navQuery}
+                  onChange={e => setNavQuery(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Escape') { setNavQuery(''); (e.target as HTMLInputElement).blur(); } }}
+                  placeholder="Buscar módulo... (Ctrl+K)"
+                  aria-label="Buscar módulo"
+                  className="w-full pl-8 pr-7 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                {navQuery && (
+                  <button type="button" onClick={() => setNavQuery('')} aria-label="Limpiar búsqueda" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {gruposFiltrados.map(group => renderGroup(group, true))}
             </nav>
           </aside>
         </div>
@@ -508,7 +559,27 @@ export function AppSidebar({
         </div>
 
         <nav className="flex-1 overflow-y-auto p-2.5 space-y-2.5" aria-label="Módulos de la consola">
-          {gruposVisibles.map(group => renderGroup(group, false))}
+          {!isCollapsed && (
+            <div className="px-2.5 pb-2 relative">
+              <Search className="w-3.5 h-3.5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                ref={navSearchRef}
+                type="text"
+                value={navQuery}
+                onChange={e => setNavQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') { setNavQuery(''); (e.target as HTMLInputElement).blur(); } }}
+                placeholder="Buscar módulo... (Ctrl+K)"
+                aria-label="Buscar módulo"
+                className="w-full pl-8 pr-7 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              {navQuery && (
+                <button type="button" onClick={() => setNavQuery('')} aria-label="Limpiar búsqueda" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+          {gruposFiltrados.map(group => renderGroup(group, false))}
         </nav>
 
         {/* Footer Sidebar */}
