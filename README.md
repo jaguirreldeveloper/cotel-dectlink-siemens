@@ -360,7 +360,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 **Arquitectura actual**: monorepo pnpm (`frontend/` React 19 + TypeScript, `backend/` Laravel 13 / PHP 8.4, `scripts/` ETL, `packages/types`), PostgreSQL (local `cotel_dectlink` / Supabase), SPA servida por Laravel en producción y por Vite en desarrollo. Autorización con catálogo único en `backend/config/permissions.php`, middleware `permission:` y permisos efectivos en `/api/auth/me` (`rol ∪ extras − denegados`).
 
-**Entregas completas y sincronizadas en `main`** (versión **0.3.3**, tag `v0.3.3`; historial en `CHANGELOG.md`):
+**Entregas completas y sincronizadas en `main`** (versión **0.3.4**, tag `v0.3.4`; historial en `CHANGELOG.md`):
 
 - Panel de Celdas (RFP): KPIs, filtros, subcentral inline, detalle con bitácora, modal con mapa Leaflet y validación de rangos.
 - Escala del padrón: `/api/subscribers/page` y `/summary` agregados en SQL, preparado para 100.000 líneas.
@@ -368,6 +368,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 - 60 celdas con **60 IDs corridos**: El Alto `1…30` (N° `1…30`, `RFP-ELA-001…030`) y La Paz `31…60` (N° `1…30`, `RFP-LP-001…030`). Ciclo de vida de 8 estados (`PLANEADA`, `INSTALADA`, `EN_SERVICIO`, `SUSPENDIDA`, `FUERA_DE_SERVICIO`, `EN_MANTENIMIENTO`, `BAJA`, `RETIRADA`) con estado eléctrico independiente (`ENCENDIDA`/`APAGADA`/`SIN_ENERGIA`) y bitácora por transición; baja/retiro conservan la fila por auditoría. El panel se organiza como un **grupo del sidebar** con 4 vistas/rutas: Resumen (`/celdas/resumen`, KPIs y distribución), Listado general (`/celdas/general`), Detalle técnico (`/celdas/tecnica`, DPI, medidor, tierras, corrientes, rangos y observaciones) y Generación por lote (`/celdas/lote`). Los filtros y la paginación se conservan entre ambas listas mediante `CeldasFiltersProvider`.
 - Trazabilidad e integridad de celdas: `updated_at` con trigger en PostgreSQL, CHECKs de rango/coherencia y validación de `rangos_numeracion` (forma y solapes), con suite PostgreSQL local dedicada.
 - Módulo **Georreferenciación** (`/georreferenciacion`): carga de coordenadas reales por CSV para celdas y abonados con previsualización, aplicación transaccional y recálculo de estimadas que respeta calibraciones; el cambio se refleja automáticamente en padrón, detalle y mapas.
+- **Cobertura GIS**: mapa base OSM/satélite/topográfico, filtro por precisión y fuera de cobertura, medición de distancias, pantalla completa, panel plegable, marcadores por procedencia y exportación del subconjunto filtrado.
 - `activo` es un flag administrativo **independiente** de `estado` (no se deriva de `EN_SERVICIO`); el ciclo de vida se rige por `estado` y `estado_energia`. `descripcion` ya no duplica el nombre y los motivos heredados del CSV se codifican como `LISTADO_REAL`/`REFERENCIA` (sugeridos en la UI, campo libre).
 
 **Estado de datos local**:
@@ -384,7 +385,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 - Portal demo: `/?portal=1&token=demo-token-mi-linea`.
 - Si los servidores se cancelan al reiniciar: `php artisan serve --port=8010` en `backend/` y `npx vite --host 127.0.0.1 --port 5173 --strictPort` en `frontend/`.
 
-**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test` (80 FE + 195 BE), `pnpm run build`, `pnpm test:e2e` (17/17 con `PW_CHANNEL=chromium`). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
+**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test` (80 FE + 195 BE), `pnpm run build`, `pnpm test:e2e` (18/18 con `PW_CHANNEL=chromium`). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
 
 **Estado al cierre de la sesión (continúa el lunes)**:
 
@@ -398,7 +399,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 ## 🛠️ Cambios recientes
 
-El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.3** (tag `v0.3.3`).
+El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.4** (tag `v0.3.4`).
 
 ---
 

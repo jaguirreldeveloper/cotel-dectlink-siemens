@@ -6,7 +6,7 @@ use OpenApi\Attributes as OA;
 
 #[OA\Info(
     title: 'COTEL DECtlink API',
-    version: '0.3.3',
+    version: '0.3.4',
     description: 'API para gestion de planta externa Siemens DECtlink'
 )]
 #[OA\Server(
