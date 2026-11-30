@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Download, Gauge, Globe, MapPin, Search, Layers, Radio, Ruler } from 'lucide-react';
+import { AlertTriangle, Download, Gauge, Globe, MapPin, Search } from 'lucide-react';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 import { downloadTextFile } from '@/shared/utils/downloadTextFile';
@@ -8,7 +8,7 @@ import { escapeXmlText } from '@/shared/utils/xml';
 import { filterRecords } from '@/shared/utils/recordFilters';
 import { useCells } from '@/entities/cell/useCells';
 import type { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
-import { useGisFilters, type BaseLayerId, type PrecisionFilter } from './GisFiltersContext';
+import { useGisFilters, type PrecisionFilter } from './GisFiltersContext';
 
 interface Props {
   records: EnrichedSubscriberRecord[];
@@ -21,12 +21,6 @@ const ESTADOS = [
   ['FALLA TECNICA', 'Falla Técnica Radio DECT'],
   ['S/SERV.', 'Sin Servicio / Baja'],
 ] as const;
-
-const BASES: ReadonlyArray<[BaseLayerId, string]> = [
-  ['osm', 'OpenStreetMap'],
-  ['satellite', 'Satélite (Esri)'],
-  ['topo', 'Topográfico'],
-];
 
 export const GisAnalysisView: React.FC<Props> = ({ records }) => {
   const navigate = useNavigate();
@@ -148,34 +142,6 @@ ${puntos}
             className={`inline-flex items-center gap-1 px-2 py-1 rounded border font-semibold ${filtros.sobrecapacidad ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>
             <AlertTriangle className='w-3 h-3' /> Solo sobrecapacidad ({sobrecapacidad.length})
           </button>
-          <span className='mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700' />
-          <span className='flex items-center gap-1 text-slate-500'><Layers className='w-3 h-3' /> Mapa base:</span>
-          {BASES.map(([id, etiqueta]) => (
-            <button key={id} type='button' onClick={() => filtros.setMapaBase(id)} aria-pressed={filtros.mapaBase === id}
-              className={`px-2 py-1 rounded border font-semibold ${filtros.mapaBase === id ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>
-              {etiqueta}
-            </button>
-          ))}
-          <span className='mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700' />
-          <button type='button' onClick={() => filtros.setDensidad(!filtros.densidad)} aria-pressed={filtros.densidad}
-            className={`px-2 py-1 rounded border font-semibold ${filtros.densidad ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>
-            Densidad / capacidad
-          </button>
-          <button type='button' onClick={() => filtros.setRadios(!filtros.radios)} aria-pressed={filtros.radios}
-            className={`px-2 py-1 rounded border font-semibold ${filtros.radios ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>
-            <Radio className='inline w-3 h-3 mr-1' /> Radios
-          </button>
-          <button type='button' onClick={() => filtros.setNombres(!filtros.nombres)} aria-pressed={filtros.nombres}
-            className={`px-2 py-1 rounded border font-semibold ${filtros.nombres ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'}`}>
-            Nombres
-          </button>
-          <Select size='sm' value={filtros.enlaces} onChange={e => filtros.setEnlaces(e.target.value as typeof filtros.enlaces)} aria-label='Modo de enlaces'>
-            <option value='selected'>Enlaces: selección</option>
-            <option value='all'>Enlaces: todos</option>
-            <option value='none'>Enlaces: ninguno</option>
-          </Select>
-          <span className='mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700' />
-          <span className='flex items-center gap-1 text-slate-500'><Ruler className='w-3 h-3' /> Medición en el mapa</span>
         </div>
       </div>
 

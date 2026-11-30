@@ -25,6 +25,16 @@ export interface GisFilters {
   setNombres: (valor: boolean) => void;
   enlaces: LinkMode;
   setEnlaces: (valor: LinkMode) => void;
+  capasCeldas: boolean;
+  setCapasCeldas: (valor: boolean) => void;
+  capasAbonados: boolean;
+  setCapasAbonados: (valor: boolean) => void;
+  capasEnlaces: boolean;
+  setCapasEnlaces: (valor: boolean) => void;
+  etiquetasDistancia: boolean;
+  setEtiquetasDistancia: (valor: boolean) => void;
+  resaltarSobrecapacidad: boolean;
+  setResaltarSobrecapacidad: (valor: boolean) => void;
 }
 
 const GisFiltersContext = createContext<GisFilters | null>(null);
@@ -40,13 +50,23 @@ export function GisFiltersProvider({ children }: { children: React.ReactNode }) 
   const [radios, setRadios] = useState(true);
   const [nombres, setNombres] = useState(true);
   const [enlaces, setEnlaces] = useState<LinkMode>('selected');
+  const [capasCeldas, setCapasCeldas] = useState(true);
+  const [capasAbonados, setCapasAbonados] = useState(true);
+  const [capasEnlaces, setCapasEnlaces] = useState(true);
+  const [etiquetasDistancia, setEtiquetasDistancia] = useState(false);
+  const [resaltarSobrecapacidad, setResaltarSobrecapacidad] = useState(false);
 
   const valor = useMemo<GisFilters>(() => ({
     search, setSearch, estado, setEstado, celda, setCelda,
     precision, setPrecision, sobrecapacidad, setSobrecapacidad,
     mapaBase, setMapaBase, densidad, setDensidad, radios, setRadios,
     nombres, setNombres, enlaces, setEnlaces,
-  }), [search, estado, celda, precision, sobrecapacidad, mapaBase, densidad, radios, nombres, enlaces]);
+    capasCeldas, setCapasCeldas, capasAbonados, setCapasAbonados,
+    capasEnlaces, setCapasEnlaces, etiquetasDistancia, setEtiquetasDistancia,
+    resaltarSobrecapacidad, setResaltarSobrecapacidad,
+  }), [search, estado, celda, precision, sobrecapacidad, mapaBase, densidad, radios,
+    nombres, enlaces, capasCeldas, capasAbonados, capasEnlaces, etiquetasDistancia,
+    resaltarSobrecapacidad]);
 
   return <GisFiltersContext.Provider value={valor}>{children}</GisFiltersContext.Provider>;
 }
