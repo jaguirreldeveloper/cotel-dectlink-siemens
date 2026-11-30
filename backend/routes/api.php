@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\CentralesController;
 use App\Http\Controllers\Api\CuadrillasController;
 use App\Http\Controllers\Api\DatabaseController;
 use App\Http\Controllers\Api\EventsController;
+use App\Http\Controllers\Api\GeorreferenciacionController;
 use App\Http\Controllers\Api\GitController;
 use App\Http\Controllers\Api\LogsController;
 use App\Http\Controllers\Api\MaterialesController;
@@ -68,6 +69,7 @@ Route::middleware('operator')->group(function (): void {
     Route::get('subscribers/page', [SubscribersController::class, 'page']);
     Route::get('subscribers/summary', [SubscribersController::class, 'summary']);
     Route::get('cells', [CellsController::class, 'index']);
+    Route::get('georreferenciacion/status', [GeorreferenciacionController::class, 'status']);
     Route::get('cells/{id}/bitacora', [CellsController::class, 'bitacora']);
     Route::get('cells/{id}/historial-estados', [CellsController::class, 'historialEstados']);
 
@@ -107,6 +109,16 @@ Route::middleware(['role:superadmin,admin,supervisor', 'throttle:padron-write'])
     Route::patch('subscribers/{nro}/status', [SubscribersController::class, 'updateStatus'])
         ->middleware('permission:subscribers.status');
     Route::patch('subscribers/{nro}/coordinates', [SubscribersController::class, 'updateCoordinates'])
+        ->middleware('permission:subscribers.gps');
+});
+
+// Carga masiva de coordenadas y regeneración de estimadas: administración.
+Route::middleware(['role:superadmin,admin', 'throttle:padron-write'])->group(function (): void {
+    Route::post('georreferenciacion/preview', [GeorreferenciacionController::class, 'preview'])
+        ->middleware('permission:subscribers.gps');
+    Route::post('georreferenciacion/apply', [GeorreferenciacionController::class, 'apply'])
+        ->middleware('permission:subscribers.gps');
+    Route::post('georreferenciacion/recalcular', [GeorreferenciacionController::class, 'recalcular'])
         ->middleware('permission:subscribers.gps');
 });
 

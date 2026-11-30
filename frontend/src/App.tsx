@@ -22,6 +22,7 @@ import { RecordDetailModal } from '@/features/record-detail/RecordDetailModal';
 import { CsvUploaderModal } from '@/features/csv-upload/CsvUploaderModal';
 import { DatabaseExplorerView } from '@/features/database-explorer/DatabaseExplorerView';
 import { GpsCalibrationView } from '@/features/gps-calibration/GpsCalibrationView';
+import { GeorreferenciacionView } from '@/features/georreferenciacion';
 import { WorkOrdersKanbanView } from '@/features/work-orders/WorkOrdersKanbanView';
 import { RfLineOfSightView } from '@/features/rf-line-of-sight/RfLineOfSightView';
 import { TechMigrationPlannerView } from '@/features/tech-migration/TechMigrationPlannerView';
@@ -148,6 +149,13 @@ export default function App() {
             records={data.records}
             onUpdateCoordinates={data.updateCoordinates}
             onSelectRecord={data.selectRecord}
+          />
+        );
+      case 'georreferenciacion':
+        return (
+          <GeorreferenciacionView
+            records={data.records}
+            onRecargarPadrón={data.loadSubscribersFromDb}
           />
         );
       case 'field-crews':

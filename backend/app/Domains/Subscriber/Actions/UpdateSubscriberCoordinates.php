@@ -30,11 +30,22 @@ final class UpdateSubscriberCoordinates
             $oldLat = (float) $current->lat;
             $oldLng = (float) $current->lng;
 
-            DB::table('abonados_lineas')->where('nro', $nro)->update([
+            $cambios = [
                 'lat' => $lat,
                 'lng' => $lng,
                 'updated_at' => now(),
-            ]);
+            ];
+            $precisiones = [
+                'SIN_DATO', 'CENTROIDE_ZONA', 'CATASTRO_ESTIMADO',
+                'CALIBRADO_MAPA', 'GPS_CAMPO_ALTA', 'GEOCODIFICADO',
+            ];
+            $alias = ['GPS_DISPOSITIVO' => 'GPS_CAMPO_ALTA'];
+            $precisionDb = $alias[$precision ?? ''] ?? $precision;
+            if ($precisionDb !== null && in_array($precisionDb, $precisiones, true)) {
+                $cambios['precision_gps'] = $precisionDb;
+            }
+
+            DB::table('abonados_lineas')->where('nro', $nro)->update($cambios);
 
             $detalle = sprintf(
                 'Calibración GPS (%s): [%.6f, %.6f] → [%.6f, %.6f]',

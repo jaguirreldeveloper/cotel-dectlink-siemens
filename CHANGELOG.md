@@ -8,6 +8,20 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - (sin cambios registrados)
 
+## [0.3.3] - 2026-11-30
+
+### Added
+
+- Módulo **Georreferenciación** en GIS y Mapas: carga de coordenadas reales por CSV para celdas y abonados, con previsualización (actual/sin cambios/rechazado) y aplicación transaccional.
+- Endpoints `/api/georreferenciacion/{status,preview,apply,recalcular}` y servicio `CoordinateImportService`.
+- Botón «Recalcular estimadas» que respeta coordenadas calibradas (`CALIBRADO_MAPA`, `GPS_CAMPO_ALTA`, `GEOCODIFICADO`).
+- Reflejo automático en padrón, detalle y mapas tras aplicar (recarga de caché y datos).
+- Tests de endpoints y del parser CSV; test E2E del módulo.
+
+### Fixed
+
+- `UpdateSubscriberCoordinates` ahora persiste `precision_gps` validando el enum y mapeando el alias `GPS_DISPOSITIVO` → `GPS_CAMPO_ALTA`.
+
 ## [0.3.2] - 2026-11-30
 
 ### Fixed
@@ -113,7 +127,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.3
 [0.3.2]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.2
 [0.3.1]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.1
 [0.3.0]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.0

@@ -27,6 +27,7 @@ export const ROLE_DASHBOARDS: Record<OperadorRole, RoleDashboard> = {
 /** Permiso que habilita cada pestaña (el backend vuelve a validarlo en la API). */
 export const TAB_PERMISOS: Partial<Record<AppTabId, string>> = {
   'gps-calibration': 'subscribers.gps',
+  georreferenciacion: 'subscribers.gps',
   'field-crews': 'work_orders.manage',
   dect: 'subscribers.status',
   'rf-simulation': 'rf.simulate',
