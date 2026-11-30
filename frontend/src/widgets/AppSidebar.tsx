@@ -142,6 +142,8 @@ export interface AppSidebarProps {
   onTabChange: (tab: AppTabId) => void;
   recordCount: number;
   auditIssueCount: number;
+  /** Badges dinámicos por tab; sobrescriben `table`/`audit` y `tab.badge`. */
+  dynamicBadges?: Partial<Record<AppTabId, number>>;
   operadorRole?: string | null;
   /** Operador completo (rol + permisos efectivos) para filtrar por permiso. */
   operador?: Operador | null;
@@ -157,6 +159,7 @@ export function AppSidebar({
   onTabChange,
   recordCount,
   auditIssueCount,
+  dynamicBadges,
   operadorRole,
   operador,
   className = '',
@@ -334,9 +337,18 @@ export function AppSidebar({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen, closeMobile]);
 
+  // Resolución de badge: dinámico (`dynamicBadges`) > `table`/`audit` > `tab.badge`.
+  const badgeFor = useCallback((tab: NavTab): number | undefined => {
+    const dyn = dynamicBadges?.[tab.id];
+    if (dyn !== undefined) return dyn;
+    if (tab.id === 'table') return recordCount;
+    if (tab.id === 'audit') return auditIssueCount;
+    return tab.badge;
+  }, [dynamicBadges, recordCount, auditIssueCount]);
+
   const renderTab = (tab: NavTab, isMobile: boolean, opts?: { forceLabels?: boolean }) => {
     const isActive = activeTab === tab.id;
-    const count = tab.id === 'table' ? recordCount : tab.id === 'audit' ? auditIssueCount : tab.badge;
+    const count = badgeFor(tab);
     const forceLabels = opts?.forceLabels ?? false;
 
     return (
@@ -384,7 +396,7 @@ export function AppSidebar({
     const isOpen = openGroups.includes(group.id) || navQuery.trim().length > 0;
     const hasActiveTab = group.tabs.some(t => t.id === activeTab);
     const activeCount = group.tabs.reduce((sum, t) => {
-      const c = t.id === 'table' ? recordCount : t.id === 'audit' ? auditIssueCount : t.badge;
+      const c = badgeFor(t);
       return sum + (c || 0);
     }, 0);
 
