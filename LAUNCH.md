@@ -8,12 +8,12 @@
 |------------|--------|-----------|
 | **Frontend Build** | ✅ **EXITOSO** | vite build + copia a `backend/public` |
 | **Backend Tests** | ✅ **EXITOSO** | 120 tests, 461 assertions (Pest) |
-| **Frontend Tests** | ✅ **EXITOSO** | 80 tests pasando (Vitest, 13 archivos) |
-| **E2E Playwright** | ✅ **EXITOSO** | **18/18** tests en 2 specs (`PW_CHANNEL=chromium`) |
+| **Frontend Tests** | ✅ **EXITOSO** | 89 tests pasando (Vitest, 14 archivos) |
+| **E2E Playwright** | ✅ **EXITOSO** | **19/19** tests (`PW_CHANNEL=chromium`) |
 | **TypeScript** | ✅ **EXITOSO** | 0 errores (frontend, scripts y types) |
 | **PHPStan / ESLint** | ✅ **EXITOSO** | PHPStan nivel 5: 0 errores · ESLint: 0 errors |
 
-> Última verificación completa: **2026-11-30** (`pnpm run typecheck` + `lint` + `build` + `test` + `test:e2e`, HEAD `6b5a6f4`, release **v0.3.9**).
+> Última verificación completa: **2026-11-30** (`pnpm run typecheck` + `lint` + `build` + `test` + `test:e2e`, HEAD `6b5a6f4`, release **v0.3.10**).
 
 ### 🎨 **SISTEMA DE DISEÑO UI/UX PRO MAX IMPLEMENTADO**
 
@@ -130,10 +130,8 @@ services:
 ### **Coverage Backend / Frontend / E2E**
 ```
 ✓ Backend (Pest): 120/120 tests pasados (100%) · 461/461 assertions
-✓ Frontend (Vitest): 38/38 tests (7 archivos: geo, paginación, filtros, roles,
-  rfCalculations, columnas de abonados, resumen de registros)
-✓ E2E (Playwright): 8/8 tests en 6 specs (búsqueda/filtro, cambio de estado,
-  carga CSV, OT, roles, fallback demo) — Chromium 1248
+✓ Frontend (Vitest): 89/89 tests (14 archivos)
+✓ E2E (Playwright): 19/19 tests (`PW_CHANNEL=chromium`)
 ✓ Suites: Auth & RBAC, Operadores, Subscribers, Work Orders, Catálogos,
   Infraestructura, Seguridad, E2eSeeder
 ```

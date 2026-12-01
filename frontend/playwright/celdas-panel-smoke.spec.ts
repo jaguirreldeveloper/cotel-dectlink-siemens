@@ -20,7 +20,7 @@ test('panel de celdas renderiza sin errores', async ({ page, request }) => {
   await page.waitForLoadState('networkidle');
 
   // El grupo Celdas (RFP) tiene vistas propias en el sidebar.
-  await page.getByRole('button', { name: 'Resumen', exact: true }).click();
+  await page.getByRole('button', { name: 'Indicadores', exact: true }).click();
   await expect(page.getByText(/Panel de Administraci/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Celdas totales')).toBeVisible();
   await expect(page.getByText('Ocupación media')).toBeVisible();
@@ -34,6 +34,56 @@ test('panel de celdas renderiza sin errores', async ({ page, request }) => {
 
   expect(erroresConsola, 'sin errores de consola').toEqual([]);
   expect(erroresPagina, 'sin pageerror en la vista de celdas').toEqual([]);
+});
+
+/** Celdas (RFP): Indicadores y Registros son vistas separadas del menú; la tabla reutiliza listado/filtros/paginación. */
+test('menu Celdas RFP separa Indicadores y Registros como vistas propias sin duplicar tabla', async ({ page, request }) => {
+  const sesion = await seedAdminSession(page, request);
+  expect(sesion, 'login de prueba').not.toBeNull();
+
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  const nav = page.getByRole('navigation', { name: 'Módulos de la consola' });
+
+  // El menú Celdas (RFP) tiene entradas propias y conserva Listado general / Detalle técnico.
+  await expect(nav.getByRole('button', { name: 'Indicadores', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Registros', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Listado general', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Detalle técnico', exact: true })).toBeVisible();
+
+  // Indicadores: KPIs/distribución, sin tabla de registros.
+  await nav.getByRole('button', { name: 'Indicadores', exact: true }).click();
+  await expect(page.getByText(/Panel de Administraci/)).toBeVisible({ timeout: 15_000 });
+  await expect(nav.getByRole('button', { name: 'Indicadores', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText('Celdas totales')).toBeVisible();
+  await expect(page.locator('table')).toHaveCount(0);
+
+  // Registros: misma tabla existente, con filtros y paginación; sin KPIs duplicados.
+  await nav.getByRole('button', { name: 'Registros', exact: true }).click();
+  await expect(nav.getByRole('button', { name: 'Registros', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('table')).toHaveCount(1);
+  await expect(page.locator('table tbody tr').first()).toBeVisible();
+  await expect(page.getByLabel('Buscar celdas')).toBeVisible();
+  await expect(page.getByText('Celdas totales')).toHaveCount(0);
+  await expect(page.getByText(/Mostrando\s+1–\d+\s+de\s+\d+\s+registros/)).toBeVisible();
+
+  await page.getByLabel('Buscar celdas').fill('RFP-ELA-001');
+  await expect(page.locator('table tbody tr')).toHaveCount(1);
+  await expect(page.locator('table tbody tr').first()).toContainText('RFP-ELA-001');
+
+  // Volver no pierde filtros y separa nuevamente indicadores.
+  await nav.getByRole('button', { name: 'Indicadores', exact: true }).click();
+  await expect(page.locator('table')).toHaveCount(0);
+  await expect(page.getByText('Celdas totales')).toBeVisible();
+  await nav.getByRole('button', { name: 'Registros', exact: true }).click();
+  await expect(page.getByLabel('Buscar celdas')).toHaveValue('RFP-ELA-001');
+  await expect(page.locator('table tbody tr')).toHaveCount(1);
+
+  // Listado general y Detalle técnico siguen intactos.
+  await nav.getByRole('button', { name: 'Listado general', exact: true }).click();
+  await expect(page.getByRole('columnheader', { name: 'Código' })).toBeVisible();
+  await nav.getByRole('button', { name: 'Detalle técnico', exact: true }).click();
+  await expect(page.getByRole('columnheader', { name: 'Código' })).toBeVisible();
 });
 
 /**
@@ -230,6 +280,15 @@ test('tabla de celdas pagina 60 registros, filtra por estado y permite ver/impri
   await expect(ficha).toContainText('2806500');
   await expect(ficha).toContainText('2806859');
   await page.keyboard.press('Escape');
+
+  // Búsqueda ampliada: encuentra por campos técnicos, no solo nombre/RFP/tecnología.
+  await page.getByLabel('Buscar celdas').fill('440846');
+  await expect(filas).toHaveCount(1);
+  await expect(filas.first()).toContainText('MERCEDARIO');
+  await page.getByLabel('Buscar celdas').fill('6_5');
+  await expect(filas).toHaveCount(1);
+  await expect(filas.first()).toContainText('MERCEDARIO');
+  await page.getByLabel('Buscar celdas').fill('');
 
   // Una celda inactiva se puede editar: todos los campos visibles y con valor.
   await page.getByLabel('Buscar celdas').fill('RIO SECO');

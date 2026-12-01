@@ -52,7 +52,8 @@ describe('ROLE_DASHBOARDS', () => {
     ]));
     expect(visiblesSuper).toContain('users');
     expect(visiblesSuper).toContain('database');
-    expect(visiblesSuper).toContain('celdas-resumen');
+    expect(visiblesSuper).toContain('celdas-indicadores');
+    expect(visiblesSuper).toContain('celdas-registros');
     expect(visiblesSuper).toContain('celdas-general');
     expect(visiblesSuper).toContain('celdas-tecnica');
     expect(visiblesSuper).toContain('celdas-lote');

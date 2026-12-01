@@ -29,7 +29,8 @@ export type AppTabId =
   | 'cell-users'
   | 'cell-detail'
   | 'celdas-crud'
-  | 'celdas-resumen'
+  | 'celdas-indicadores'
+  | 'celdas-registros'
   | 'celdas-general'
   | 'celdas-tecnica'
   | 'celdas-lote'
@@ -58,7 +59,8 @@ const TAB_TO_ROUTE: Record<AppTabId, string> = {
   'cell-users': '/cell-users',
   'cell-detail': '/cell-detail',
   'celdas-crud': '/celdas-crud',
-  'celdas-resumen': '/celdas/resumen',
+  'celdas-indicadores': '/celdas/indicadores',
+  'celdas-registros': '/celdas/registros',
   'celdas-general': '/celdas/general',
   'celdas-tecnica': '/celdas/tecnica',
   'celdas-lote': '/celdas/lote',
@@ -88,7 +90,10 @@ const ROUTE_TO_TAB: Record<string, AppTabId> = {
   '/cell-users': 'cell-users',
   '/cell-detail': 'cell-detail',
   '/celdas-crud': 'celdas-crud',
-  '/celdas/resumen': 'celdas-resumen',
+  '/celdas/indicadores': 'celdas-indicadores',
+  '/celdas/registros': 'celdas-registros',
+  // Compatibilidad: el antiguo Resumen pasa a Indicadores.
+  '/celdas/resumen': 'celdas-indicadores',
   '/celdas/general': 'celdas-general',
   '/celdas/tecnica': 'celdas-tecnica',
   '/celdas/lote': 'celdas-lote',
@@ -133,6 +138,8 @@ export const router = createBrowserRouter([
       { path: 'cell-users', element: null },
       { path: 'cell-detail', element: null },
       { path: 'celdas-crud', element: null },
+      { path: 'celdas/indicadores', element: null },
+      { path: 'celdas/registros', element: null },
       { path: 'celdas/resumen', element: null },
       { path: 'celdas/general', element: null },
       { path: 'celdas/tecnica', element: null },

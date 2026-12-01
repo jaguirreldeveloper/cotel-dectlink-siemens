@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '@/shared/utils/apiFetch';
+import { formatDateTime } from '@/shared/utils/datetime';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 import { TablePagination } from '@/shared/ui/TablePagination';
@@ -199,6 +200,20 @@ ORDER BY cantidad_instalada DESC;`,
 
 export interface DatabaseExplorerViewProps {
   onOpenSupabaseMigration?: () => void;
+}
+
+const COLUMNAS_TEMPORALES = new Set([
+  'timestamp', 'created_at', 'updated_at', 'fecha_estado', 'fecha_creacion',
+  'fecha_actualizacion', 'fecha_cierre', 'last_login_at', 'email_verified_at',
+  'aplicado_en', 'expira_en', 'ultimo_acceso',
+]);
+
+function renderCellValue(value: unknown, column: string): string {
+  const raw = typeof value === 'string' ? value : String(value);
+  if (!COLUMNAS_TEMPORALES.has(column.toLowerCase()) || (typeof value !== 'string' && typeof value !== 'number')) {
+    return raw;
+  }
+  return formatDateTime(value, raw);
 }
 
 export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
@@ -725,7 +740,7 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
                                       {JSON.stringify(val)}
                                     </span>
                                   ) : (
-                                    String(val)
+                                    renderCellValue(val, col)
                                   )}
                                 </td>
                               );

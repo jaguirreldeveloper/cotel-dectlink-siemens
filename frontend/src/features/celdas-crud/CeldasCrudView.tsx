@@ -20,7 +20,9 @@ import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { Modal } from '@/shared/ui/Modal';
 import { TablePagination } from '@/shared/ui/TablePagination';
+import { ToastViewport, useToasts, TOAST_DURATION } from '@/shared/ui/Toast';
 import { pageRange } from '@/shared/utils/pagination';
+import { APP_TIME_ZONE_NOTE, formatDate } from '@/shared/utils/datetime';
 import { Select } from '@/shared/ui/Select';
 import { invalidateCellsCache } from '@/entities/cell/useCells';
 import { infraApi } from '@/features/infraestructura/api';
@@ -35,6 +37,7 @@ import {
   ESTADOS_ENERGIA,
   ETIQUETA_ENERGIA,
   ETIQUETA_ESTADO,
+  esTerminal,
   type EstadoCelda,
   type EstadoEnergia,
 } from './estados';
@@ -45,8 +48,8 @@ import { summarizeCeldas, ocupacionCelda, validarFormCelda, UMBRAL_OCUPACION_ALE
 import type { CeldaCrud, CeldaFormData, ZonaDTO } from './types';
 
 interface CeldasCrudViewProps {
-  /** Vista del panel: resumen, listado general, detalle técnico o generación por lote. */
-  modo?: 'resumen' | 'general' | 'tecnica' | 'lote';
+  /** Vista del panel: indicadores, registros, listado general, detalle técnico o generación por lote. */
+  modo?: 'indicadores' | 'registros' | 'general' | 'tecnica' | 'lote';
   operador?: Operador | null;
   records: EnrichedSubscriberRecord[];
   /** Drill-down a Abonados por Celda (pestaña cell-users). */
@@ -146,6 +149,35 @@ function Th({
   );
 }
 
+/** Texto en minúsculas sobre el que busca el input (cliente, sobre `celdas` ya cargadas). */
+function textoBusquedaCelda(c: CeldaCrud): string {
+  const campos: Array<unknown> = [
+    c.id,
+    c.codigo,
+    c.nombre,
+    c.tecnologia,
+    c.descripcion,
+    c.rfpModelo,
+    c.bandaFrecuencia,
+    c.nombreSubcentral,
+    c.municipio,
+    c.zona,
+    c.direccion,
+    c.numeroCelda,
+    c.codigoDpi,
+    c.numeroMedidor,
+    c.observaciones,
+    c.motivoEstado,
+    c.estado,
+    c.estadoEnergia,
+    ...(c.rangosNumeracion ?? []).flatMap(r => [`${r.desde}-${r.hasta}`, r.desde, r.hasta]),
+  ];
+  return campos
+    .filter(v => v !== null && v !== undefined && v !== '')
+    .join(' ')
+    .toLowerCase();
+}
+
 export function CeldasCrudView({
   modo = 'general',
   operador,
@@ -163,6 +195,8 @@ export function CeldasCrudView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Notificaciones emergentes transitorias para cambios lógicos (crear/editar/estado/lote/subcentral).
+  const { toasts, pushToast, dismissToast } = useToasts();
 
   // Detalle de la celda seleccionada (ficha + historial)
   const [detalleId, setDetalleId] = useState<number | null>(null);
@@ -184,6 +218,10 @@ export function CeldasCrudView({
     sort, setSort, limpiar: limpiarFiltros,
   } = useCeldasFilters();
   const vista = modo === 'tecnica' ? 'tecnica' : 'general';
+  // Registros reutiliza exactamente el listado existente (datos, filtros, orden y paginación); Listado general no cambia.
+  const mostrarListado = modo === 'general' || modo === 'tecnica' || modo === 'registros';
+  // No alterar `lote`, que históricamente muestra la tabla sin controles de listado.
+  const mostrarTabla = mostrarListado || modo === 'lote';
   const [assigningId, setAssigningId] = useState<number | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -309,9 +347,7 @@ export function CeldasCrudView({
 
     const filtradas = celdas.filter(c => {
       if (q) {
-        const hay = `${c.id} ${c.codigo ?? ''} ${c.nombre} ${c.tecnologia ?? ''} ${c.rfpModelo ?? ''} ${
-          c.nombreSubcentral ?? ''
-        } ${c.municipio ?? ''} ${c.zona ?? ''} ${c.direccion ?? ''}`.toLowerCase();
+        const hay = textoBusquedaCelda(c);
         if (!hay.includes(q)) return false;
       }
       if (filtroMunicipio !== 'todas' && c.municipio !== filtroMunicipio) return false;
@@ -394,11 +430,11 @@ export function CeldasCrudView({
     setAssigningId(c.id);
     try {
       const { message } = await infraApi.asignarSubcentralACelda(c.id, idSubcentral);
-      setNotice(message);
+      pushToast({ message, variant: 'success', durationMs: TOAST_DURATION.assign });
       invalidateCellsCache();
       await loadCeldas();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al asignar subcentral');
+      pushToast({ message: e instanceof Error ? e.message : 'Error al asignar subcentral', variant: 'error', durationMs: TOAST_DURATION.error });
       await loadCeldas(); // reverte el select al valor real
     } finally {
       setAssigningId(null);
@@ -500,10 +536,10 @@ export function CeldasCrudView({
       if (editingId === null) {
         body.id = Number(form.id);
         const r = await api.createCelda(body);
-        setNotice(r.message);
+        pushToast({ message: r.message, variant: 'success', durationMs: TOAST_DURATION.create });
       } else {
         const r = await api.updateCelda(editingId, body);
-        setNotice(r.message);
+        pushToast({ message: r.message, variant: 'success', durationMs: TOAST_DURATION.edit });
       }
       setModalOpen(false);
       invalidateCellsCache();
@@ -595,7 +631,7 @@ export function CeldasCrudView({
         </div>
       )}
 
-      {modo === 'resumen' && (
+      {modo === 'indicadores' && (
         <div className='space-y-5'>
           {/* Franja de KPIs */}
           <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
@@ -648,6 +684,7 @@ export function CeldasCrudView({
           {onGoToTab && (
             <div className='flex flex-wrap gap-2'>
               {([
+                ['celdas-registros', 'Ir a registros'],
                 ['celdas-general', 'Ir al listado general'],
                 ['celdas-tecnica', 'Ir al detalle técnico'],
                 ...(escritura ? [['celdas-lote', 'Generar lote']] : []),
@@ -679,20 +716,31 @@ export function CeldasCrudView({
         </div>
       )}
 
-      {/* Búsqueda y filtros (solo en los listados) */}
-      {(modo === 'general' || modo === 'tecnica') && (
-      <div className='flex flex-wrap items-center gap-2'>
-        <Input
-          dark
-          size='sm'
-          icon={Search}
-          placeholder='Buscar por nombre, RFP, tecnología…'
-          value={busqueda}
-          onChange={e => setBusqueda(e.target.value)}
-          onClear={() => setBusqueda('')}
-          aria-label='Buscar celdas'
-          className='w-60'
-        />
+      {/* Búsqueda (fila propia) + filtros; Registros reutiliza el listado existente sin tocar Listado general */}
+      {mostrarListado && (
+      <div className='space-y-2'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Input
+            dark
+            size='sm'
+            icon={Search}
+            placeholder='Buscar por nombre, RFP, tecnología, DPI, medidor, ubicación…'
+            value={busqueda}
+            onChange={e => setBusqueda(e.target.value)}
+            onClear={() => setBusqueda('')}
+            aria-label='Buscar celdas'
+            className='w-full sm:w-80 lg:w-96'
+          />
+          {hayFiltros && (
+            <Button variant='ghost' size='sm' onClick={limpiarFiltros}>
+              Limpiar filtros
+            </Button>
+          )}
+          <span className='ml-auto text-xs text-slate-500 font-mono tabular-nums'>
+            {filas.length} de {celdas.length} celdas
+          </span>
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
         <Select
           dark
           size='sm'
@@ -772,19 +820,12 @@ export function CeldasCrudView({
           <option value='con'>Con abonados</option>
           <option value='sin'>Sin abonados</option>
         </Select>
-        {hayFiltros && (
-          <Button variant='ghost' size='sm' onClick={limpiarFiltros}>
-            Limpiar filtros
-          </Button>
-        )}
-        <span className='ml-auto text-xs text-slate-500 font-mono tabular-nums'>
-          {filas.length} de {celdas.length} celdas
-        </span>
+        </div>
       </div>
       )}
 
       {/* Vista general: columnas esenciales para lectura rápida */}
-      {vista === 'general' && (
+      {mostrarTabla && vista === 'general' && (
         <div className='rounded-xl border border-slate-700 bg-slate-900/60 overflow-x-auto'>
           <table className='w-full text-xs'>
             <thead className='bg-slate-800/60 text-slate-300'>
@@ -802,7 +843,7 @@ export function CeldasCrudView({
                 const numero = (paginacion.page - 1) * pageSize + indice + 1;
                 const count = abonadosPorCelda.get(c.id) ?? 0;
                 return (
-                  <tr key={c.id} onClick={() => setDetalleId(c.id)} className='border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer transition'>
+                  <tr key={c.id} className='border-t border-slate-800 hover:bg-slate-800/40 transition'>
                     <td className='px-3 py-2 text-center'>
                       <span className='block font-mono font-semibold tabular-nums text-slate-200'>{numero}</span>
                       <span className='block font-mono text-[10px] text-slate-500'>ID {c.id}</span>
@@ -856,7 +897,7 @@ export function CeldasCrudView({
       )}
 
       {/* Vista específica / técnica: todos los campos del registro */}
-      {vista === 'tecnica' && (
+      {mostrarTabla && vista === 'tecnica' && (
       <div className='rounded-xl border border-slate-700 bg-slate-900/60 overflow-x-auto'>
         <table className='w-full text-xs'>
           <thead className='bg-slate-800/60 text-slate-300'>
@@ -917,8 +958,7 @@ export function CeldasCrudView({
               return (
                 <tr
                   key={c.id}
-                  onClick={() => setDetalleId(c.id)}
-                  className='border-t border-slate-800 hover:bg-slate-800/40 cursor-pointer transition'
+                  className='border-t border-slate-800 hover:bg-slate-800/40 transition'
                 >
                   <td className='px-3 py-2 text-center'>
                     <span className='block font-mono font-semibold tabular-nums text-slate-200'>{numero}</span>
@@ -1095,7 +1135,7 @@ export function CeldasCrudView({
       </div>
       )}
 
-      {(modo === 'general' || modo === 'tecnica') && (
+      {mostrarListado && (
         <TablePagination
           page={paginacion.page}
           pageSize={pageSize}
@@ -1235,6 +1275,7 @@ export function CeldasCrudView({
               <h4 className='text-xs font-bold uppercase tracking-wider text-slate-400 mb-2'>
                 Historial de cambios
               </h4>
+              <p className='text-[10px] text-slate-500 mb-2'>{APP_TIME_ZONE_NOTE}</p>
               {bitacoraLoading && (
                 <div className='flex items-center gap-2 text-xs text-slate-500 py-2'>
                   <RefreshCw className='w-3.5 h-3.5 animate-pulse' />
@@ -1583,7 +1624,7 @@ export function CeldasCrudView({
         isOpen={loteOpen}
         onClose={() => setLoteOpen(false)}
         onSaved={message => {
-          setNotice(message);
+          pushToast({ message, variant: 'success', durationMs: TOAST_DURATION.batch });
           invalidateCellsCache();
           void loadCeldas();
         }}
@@ -1597,7 +1638,11 @@ export function CeldasCrudView({
         esSuperadmin={esSuperadmin}
         onSave={async (estado, motivo, estadoEnergia) => {
           const r = await api.cambiarEstadoCelda(estadoModalCelda!.id, estado, motivo, estadoEnergia);
-          setNotice(r.message);
+          pushToast({
+            message: r.message,
+            variant: 'success',
+            durationMs: esTerminal(estado) ? TOAST_DURATION.retire : TOAST_DURATION.state,
+          });
           invalidateCellsCache();
           await loadCeldas();
           setEstadoModalCelda(null);
@@ -1611,7 +1656,7 @@ export function CeldasCrudView({
               <p className='font-bold text-lg'>COTEL R.L.</p>
               <p className='text-xs'>Siemens DECTlink · Panel de Celdas RFP</p>
             </div>
-            <p className='text-xs'>Ficha de celda · {new Date().toLocaleDateString('es-BO')}</p>
+            <p className='text-xs'>Ficha de celda · {formatDate(new Date())}</p>
           </header>
           <h1 className='text-xl font-bold mb-4'>{celdaImprimir.nombre}</h1>
           <dl className='grid grid-cols-2 gap-3 text-sm border border-slate-300 rounded p-4'>
@@ -1633,6 +1678,8 @@ export function CeldasCrudView({
           </footer>
         </section>
       )}
+
+      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { Clock, Mail, Calendar, ShieldCheck } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
+import { formatDateTime } from '@/shared/utils/datetime';
 import { Modal } from '@/shared/ui/Modal';
 import { ROLE_META, roleBadgeClasses, roleIconClasses } from '@/shared/utils/roles';
 import type { OperadorUser, PermissionMatrixResponse } from './types';
@@ -16,7 +17,7 @@ interface OperadorDetailModalProps {
 
 const fecha = (valor: string | null | undefined): string => {
   if (!valor) return 'Sin registro';
-  return new Date(valor).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' });
+  return formatDateTime(valor);
 };
 
 /**

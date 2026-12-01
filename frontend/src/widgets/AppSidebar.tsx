@@ -106,7 +106,8 @@ const NAV_GROUPS: NavGroup[] = [
     icon: Radio,
     color: 'text-indigo-500',
     tabs: [
-      { id: 'celdas-resumen', label: 'Resumen', icon: LayoutDashboard, badgeColor: 'bg-indigo-500' },
+      { id: 'celdas-indicadores', label: 'Indicadores', icon: LayoutDashboard, badgeColor: 'bg-indigo-500' },
+      { id: 'celdas-registros', label: 'Registros', icon: ClipboardList, badgeColor: 'bg-emerald-500' },
       { id: 'celdas-general', label: 'Listado general', icon: List, badgeColor: 'bg-emerald-500' },
       { id: 'celdas-tecnica', label: 'Detalle técnico', icon: SlidersHorizontal, badgeColor: 'bg-brand-500' },
       { id: 'celdas-lote', label: 'Generación por lote', icon: Layers3, badgeColor: 'bg-teal-500' },
