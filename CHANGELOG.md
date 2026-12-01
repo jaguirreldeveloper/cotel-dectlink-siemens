@@ -11,6 +11,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Sidebar**: control de colapso unificado en el chevron del sidebar; eliminado el botón duplicado del header global (props `onToggleSidebar`/`sidebarCollapsed` retiradas de `UnifiedHeader`).
 - **Sidebar**: botón de colapso muestra tooltip nativo (`title`) «Colapsar barra lateral» / «Expandir barra lateral» al pasar el mouse; «Módulos» centrado en la cabecera del sidebar.
 
+### Fixed
+
+- **Celdas**: edición/alta persiste `estado_energia`, `codigo_dpi`, `numero_medidor`, `resistencia_tierra_ohm`, `corriente_flotante_a`, `corriente_carga_a`, `observaciones`, `motivo_estado`; `update` valida `estado_energia`, `PATCH` mantiene transición/reactivación, y lote no emite `ENCENDIDA` salvo `EN_SERVICIO`; regresión `CellFormPersistenceTest`.
+
 ### Added
 
 - **Sidebar**: flyout flotante en modo colapsado (desktop); cada grupo muestra un panel (`role="menu"`) con su nombre y tabs; hover/foco/click; `Esc`, click fuera, scroll/resize, `mouseleave`; `position: fixed` (evita clipping de `overflow-y-auto`); se cierra al expandir.
