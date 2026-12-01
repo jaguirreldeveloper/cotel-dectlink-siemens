@@ -310,7 +310,10 @@ class CellsController extends Controller
                 ? (int) $validado['capacidad_abonados_prevista']
                 : null,
             'estado' => (string) ($validado['estado'] ?? 'PLANEADA'),
-            'estado_energia' => (string) ($validado['estado_energia'] ?? 'ENCENDIDA'),
+            'estado_energia' => (string) ($validado['estado_energia']
+                ?? (($validado['estado'] ?? 'PLANEADA') === CellStateMachine::EN_SERVICIO
+                    ? CellStateMachine::ENCENDIDA
+                    : CellStateMachine::APAGADA)),
         ];
     }
 
@@ -365,6 +368,17 @@ class CellsController extends Controller
             ], $editadas);
         } else {
             $filas = CellBatchGenerator::generar($parametros);
+        }
+
+        foreach ($filas as $fila) {
+            $estadoFila = (string) ($fila['estado'] ?? $parametros['estado']);
+            $energiaFila = (string) ($fila['estado_energia'] ?? $parametros['estado_energia']);
+            if (! CellStateMachine::energiaValida($estadoFila, $energiaFila)) {
+                return response()->json([
+                    'message' => "Estado eléctrico {$energiaFila} no válido para {$estadoFila}.",
+                    'estados_energia' => CellStateMachine::ESTADOS_ENERGIA,
+                ], 422);
+            }
         }
 
         $operador = OperatorToken::resolve($request);
@@ -465,10 +479,28 @@ class CellsController extends Controller
             'estado' => ['nullable', Rule::in(CellStateMachine::ESTADOS)],
             'estado_energia' => ['nullable', Rule::in(CellStateMachine::ESTADOS_ENERGIA)],
             'activo' => ['nullable', 'boolean'],
+            // Campos del formulario de edición / ficha técnica: persistir en `fill($validated)`.
+            'codigo_dpi' => ['nullable', 'string', 'max:100'],
+            'numero_medidor' => ['nullable', 'string', 'max:100'],
+            'resistencia_tierra_ohm' => ['nullable', 'numeric', 'min:0'],
+            'corriente_flotante_a' => ['nullable', 'numeric', 'min:0'],
+            'corriente_carga_a' => ['nullable', 'numeric', 'min:0'],
+            'observaciones' => ['nullable', 'string'],
+            'motivo_estado' => ['nullable', 'string', 'max:255'],
         ]);
 
         $prefijo = ($validated['municipio'] ?? null) === 'LA PAZ' ? 'LP' : 'ELA';
         $numero = (int) ($validated['numero_celda'] ?? $validated['id']);
+
+        $estado = $validated['estado'] ?? 'PLANEADA';
+        $energia = $validated['estado_energia']
+            ?? ($estado === CellStateMachine::EN_SERVICIO ? CellStateMachine::ENCENDIDA : CellStateMachine::APAGADA);
+        if (! CellStateMachine::energiaValida($estado, $energia)) {
+            return response()->json([
+                'message' => "Estado eléctrico {$energia} no válido para {$estado}.",
+                'estados_energia' => CellStateMachine::ESTADOS_ENERGIA,
+            ], 422);
+        }
 
         $operador = OperatorToken::resolve($request);
 
@@ -492,9 +524,16 @@ class CellsController extends Controller
             'zona_id' => $validated['zona_id'] ?? null,
             'direccion' => $validated['direccion'] ?? null,
             'rangos_numeracion' => CellNumberingRanges::normalizar($validated['rangos_numeracion'] ?? []),
-            'estado' => $validated['estado'] ?? 'PLANEADA',
-            'estado_energia' => $validated['estado_energia'] ?? 'ENCENDIDA',
+            'estado' => $estado,
+            'estado_energia' => $energia,
             'activo' => $validated['activo'] ?? true,
+            'motivo_estado' => $validated['motivo_estado'] ?? null,
+            'codigo_dpi' => $validated['codigo_dpi'] ?? null,
+            'numero_medidor' => $validated['numero_medidor'] ?? null,
+            'resistencia_tierra_ohm' => $validated['resistencia_tierra_ohm'] ?? null,
+            'corriente_flotante_a' => $validated['corriente_flotante_a'] ?? null,
+            'corriente_carga_a' => $validated['corriente_carga_a'] ?? null,
+            'observaciones' => $validated['observaciones'] ?? null,
         ]);
 
         CeldaBitacora::crear($cell, $operador?->id);
@@ -577,12 +616,22 @@ class CellsController extends Controller
                     $fallar('Uno o más rangos ya están asignados a otra celda.');
                 }
             }],
-            'estado' => ['nullable', Rule::in(CellStateMachine::ESTADOS), function (string $atributo, mixed $valor, callable $fallar) use ($cell): void {
+            'estado' => ['sometimes', Rule::in(CellStateMachine::ESTADOS), function (string $atributo, mixed $valor, callable $fallar) use ($cell): void {
                 if ($valor !== null && $valor !== $cell->estado && ! CellStateMachine::puede($cell->estado, (string) $valor)) {
                     $fallar('Transición de estado no permitida.');
                 }
             }],
+            // Estado eléctrico (antes no se validaba ni se persistía en edición).
+            'estado_energia' => ['sometimes', Rule::in(CellStateMachine::ESTADOS_ENERGIA)],
             'activo' => ['nullable', 'boolean'],
+            // Campos del formulario de edición / ficha técnica: persistir en `fill($validated)`.
+            'codigo_dpi' => ['nullable', 'string', 'max:100'],
+            'numero_medidor' => ['nullable', 'string', 'max:100'],
+            'resistencia_tierra_ohm' => ['nullable', 'numeric', 'min:0'],
+            'corriente_flotante_a' => ['nullable', 'numeric', 'min:0'],
+            'corriente_carga_a' => ['nullable', 'numeric', 'min:0'],
+            'observaciones' => ['nullable', 'string'],
+            'motivo_estado' => ['nullable', 'string', 'max:255'],
         ]);
 
         if (isset($validated['rangos_numeracion'])) {
@@ -593,6 +642,20 @@ class CellsController extends Controller
 
         $antes = $cell->toArray();
         $estadoAnterior = $cell->estado;
+        $estadoFinal = (string) ($validated['estado'] ?? $cell->estado);
+
+        // `PATCH /cells/{id}` conserva el contrato existente; la transición estricta
+        // estado/energía se aplica en `cambiarEstado`. Aquí no perdemos `estado_energia`.
+        if (
+            $estadoFinal !== $estadoAnterior
+            && CellStateMachine::requiereJefatura($estadoAnterior, $estadoFinal)
+            && $operador?->rolCanonico() !== 'SUPERADMIN'
+        ) {
+            return response()->json([
+                'message' => 'La reactivación de una celda de baja/retiro requiere SUPERADMIN.',
+            ], 403);
+        }
+
         $cell->fill($validated);
         if (isset($validated['estado']) && $validated['estado'] !== $estadoAnterior) {
             $cell->fecha_estado = now();
