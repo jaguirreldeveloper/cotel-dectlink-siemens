@@ -19,8 +19,8 @@ interface CeldaActionsProps {
 const ANCHO = 224;
 const ALTO = 200;
 const MARGEN = 8;
-const boton = 'p-1.5 rounded-lg border bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed';
-const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed';
+const boton = 'cursor-pointer p-1.5 rounded-lg border bg-slate-800/80 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed';
+const item = 'cursor-pointer flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed';
 
 /** Acciones por fila de celda: Ver/Editar/Imprimir + menú portal. */
 export function CeldaActions({

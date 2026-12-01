@@ -22,6 +22,7 @@ import { FieldCrew } from '@/entities/crew/types';
 import { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import { useCells } from '@/entities/cell/useCells';
 import { apiFetch, eventsUrl } from '@/shared/utils/apiFetch';
+import { formatAuditDateTime, formatCalendarDate } from '@/shared/utils/datetime';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
 import { Textarea } from '@/shared/ui/Textarea';
@@ -99,8 +100,8 @@ function mapRowToWorkOrder(row: WorkOrderRow, records: EnrichedSubscriberRecord[
     resultadoTecnico: row.resultadoTecnico || undefined,
     lat: sub?.lat ?? 0,
     lng: sub?.lng ?? 0,
-    fechaCreacion: row.fechaCreacion ? row.fechaCreacion.slice(0, 16).replace('T', ' ') : '',
-    fechaCierre: row.fechaCierre ? row.fechaCierre.slice(0, 16).replace('T', ' ') : undefined,
+    fechaCreacion: formatAuditDateTime(row.fechaCreacion, ''),
+    fechaCierre: row.fechaCierre ? formatAuditDateTime(row.fechaCierre) : undefined,
   };
 }
 
@@ -762,7 +763,7 @@ export const WorkOrdersKanbanView: React.FC<WorkOrdersKanbanViewProps> = ({ reco
                   >
                     <ArrowLeft className="w-3 h-3" />
                   </button>
-                  <span>Cierre: {order.fechaCierre || order.fechaProgramada}</span>
+                  <span>Cierre: {order.fechaCierre || formatCalendarDate(order.fechaProgramada)}</span>
                 </div>
               </div>
             ))}
@@ -824,7 +825,7 @@ export const WorkOrdersKanbanView: React.FC<WorkOrdersKanbanViewProps> = ({ reco
                   <span className="text-slate-400">Responsable: {selectedOrder.tecnicoLider}</span>
                 </div>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-700/60">
-                  <span className="text-slate-400">Fecha Programada: {selectedOrder.fechaProgramada}</span>
+                  <span className="text-slate-400">Fecha Programada: {formatCalendarDate(selectedOrder.fechaProgramada)}</span>
                   <span className="text-slate-400">Prioridad: {selectedOrder.prioridad}</span>
                 </div>
               </div>

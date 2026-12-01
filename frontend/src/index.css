@@ -5,6 +5,21 @@
 /* Soporte de selector .dark para modo oscuro manual y persistente en Tailwind v4 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Affordance de acciones: Tailwind v4 no aplica cursor-pointer por defecto a <button>. */
+@layer base {
+  button:not(:disabled):not([aria-disabled='true']),
+  [role='button']:not(:disabled):not([aria-disabled='true']),
+  [role='menuitem']:not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role='menuitem']:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
 /*
  * Sistema de diseño COTEL — Corporativo neutro
  * North Star: "Panel de instrumentación" — precisión, densidad y jerarquía.

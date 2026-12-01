@@ -1,4 +1,5 @@
 import type { EntradaBitacora } from './api';
+import { formatAuditDateTime, formatDateTime, MISSING_DATE_TEXT } from '@/shared/utils/datetime';
 
 /** Etiquetas legibles de los campos de una celda (para el historial). */
 const ETIQUETAS: Record<string, string> = {
@@ -12,6 +13,8 @@ const ETIQUETAS: Record<string, string> = {
   latitud: 'Latitud',
   longitud: 'Longitud',
   updated_at: 'Última modificación',
+  created_at: 'Creación',
+  fecha_estado: 'Fecha del estado',
   id_subcentral: 'Subcentral',
 };
 
@@ -30,10 +33,18 @@ export const ACCION_LABEL: Record<string, string> = {
   ELIMINAR: 'Eliminación',
 };
 
-function fmt(valor: unknown): string {
+const CAMPOS_FECHA = new Set(['created_at', 'updated_at', 'fecha_estado']);
+
+function fmt(valor: unknown, campo?: string): string {
   if (valor == null || valor === '') return '—';
   if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
-  return String(valor);
+
+  const texto = String(valor);
+  if (campo && CAMPOS_FECHA.has(campo)) {
+    const fecha = formatDateTime(texto);
+    return fecha === MISSING_DATE_TEXT ? texto : fecha;
+  }
+  return texto;
 }
 
 /**
@@ -59,8 +70,8 @@ export function cambiosDeEntrada(entrada: Pick<EntradaBitacora, 'accion' | 'payl
       if (JSON.stringify(a[campo] ?? null) === JSON.stringify(d[campo] ?? null)) continue;
       cambios.push({
         campo: ETIQUETAS[campo] ?? campo,
-        antes: fmt(a[campo]),
-        despues: fmt(d[campo]),
+        antes: fmt(a[campo], campo),
+        despues: fmt(d[campo], campo),
       });
     }
     return cambios;
@@ -70,15 +81,8 @@ export function cambiosDeEntrada(entrada: Pick<EntradaBitacora, 'accion' | 'payl
   return [];
 }
 
-/** Fecha legible en es-BO a partir del ISO de la bitácora. */
+/** Fecha legible en Bolivia (America/La_Paz, UTC-4) a partir del ISO de la bitácora. */
 export function fechaLegible(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('es-BO', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const fecha = formatAuditDateTime(iso);
+  return fecha === MISSING_DATE_TEXT ? iso : fecha;
 }

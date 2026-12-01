@@ -6,10 +6,18 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-01
+
 ### Changed
 
+- **Celdas (RFP)**: se separa el antiguo `Resumen` en dos vistas propias del menú **Celdas (RFP)** en `frontend/src/widgets/AppSidebar.tsx` y rutas en `frontend/src/routes/index.tsx`: `Indicadores` (`celdas-indicadores`, `/celdas/indicadores`; solo KPIs + distribución + accesos rápidos, sin tabla) y `Registros` (`celdas-registros`, `/celdas/registros`; solo tabla, reutilizando el listado existente sin duplicar lógica; filtros, ordenación, paginación, acciones, historial e impresión preservados). **Listado general** y **Detalle técnico** sin cambios; `/celdas/resumen` compatible → `/celdas/indicadores`; permisos `cells.view`; `celdas-crud` legacy → `indicadores`.
+- **Fechas y auditoría**: formato consistente `dd mmm aaaa, HH:mm (UTC-4)` en historial de cambios, registros, bitácoras, último acceso y órdenes de trabajo; zona horaria explícita Bolivia `America/La_Paz`; backend conserva UTC/ISO 8601; utilidad compartida `frontend/src/shared/utils/datetime.ts`; nota en historial; timestamps sin zona se interpretan como UTC; fechas calendario no se desplazan; `formatCalendarDate` para fechas sin hora; órdenes sin `slice/replace` UTC.
 - **Sidebar**: control de colapso unificado en el chevron del sidebar; eliminado el botón duplicado del header global (props `onToggleSidebar`/`sidebarCollapsed` retiradas de `UnifiedHeader`).
 - **Sidebar**: botón de colapso muestra tooltip nativo (`title`) «Colapsar barra lateral» / «Expandir barra lateral» al pasar el mouse; «Módulos» centrado en la cabecera del sidebar.
+- **Tablas**: eliminado `onClick` en fila + `cursor-pointer`; acciones explícitas (`Ver`, `Editar`, `Imprimir`, menú); Celdas `Ver` abre ficha, `Editar` abre edición.
+- **Affordance clicable**: `cursor-pointer` explícito en acciones de fila/botones/menús y `@layer base` global para toda acción interactiva (`button`, `role=button`, `role=menuitem`, no deshabilitados) con `cursor-not-allowed` en deshabilitados; Tailwind v4; `frontend/src/index.css`, `CeldaActions`, `OperadorActions`, `DataTable`.
+- **Celdas**: búsqueda prominente en fila propia + filtros en segunda fila; búsqueda ampliada a `codigoDpi`, `numeroMedidor`, `observaciones`, `bandaFrecuencia`, `descripcion`, `numeroCelda`, `motivoEstado`, `estado`, `estadoEnergia`, rangos, subcentral/municipio/zona/dirección sobre `celdas` cargadas; regresión E2E; `CeldasCrudView`.
+- **Celdas**: notificaciones transitorias tipo toast (sin dependencias nuevas) para cambios lógicos en lugar del cuadro de texto inline; duración por acción (crear 4000 ms, editar 4000 ms, cambiar estado 5000 ms, baja/retiro lógico 5500 ms, asignar subcentral 3500 ms, lote 6000 ms, error 8000 ms con cierre manual); apilado abajo-derecha con superficie sólida `bg-slate-900/95` + `backdrop-blur` y acento por variante para máxima legibilidad; `frontend/src/shared/ui/Toast.tsx`. La eliminación física de celda queda sin cambios.
 
 ### Fixed
 
@@ -175,7 +183,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.10
 [0.3.9]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.9
 [0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
 [0.3.5]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.5

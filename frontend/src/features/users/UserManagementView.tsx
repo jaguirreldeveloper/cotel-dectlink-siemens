@@ -30,6 +30,7 @@ import { Select } from '@/shared/ui/Select';
 import { Modal } from '@/shared/ui/Modal';
 import { TablePagination } from '@/shared/ui/TablePagination';
 import { pageRange } from '@/shared/utils/pagination';
+import { formatDate, formatDateTime } from '@/shared/utils/datetime';
 import {
   OperadorUser,
   CreateOperadorInput,
@@ -604,10 +605,7 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
                               <Clock className='w-3.5 h-3.5 text-slate-500' />
                               <span>
                                 {op.lastLoginAt
-                                  ? new Date(op.lastLoginAt).toLocaleString('es-BO', {
-                                      dateStyle: 'short',
-                                      timeStyle: 'short',
-                                    })
+                                  ? formatDateTime(op.lastLoginAt)
                                   : 'Sin registro'}
                               </span>
                             </div>
@@ -818,7 +816,7 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
               <p className='font-bold text-lg'>COTEL R.L.</p>
               <p className='text-xs'>Siemens DECTlink · Gestión de Planta Externa</p>
             </div>
-            <p className='text-xs'>Ficha de operador · {new Date().toLocaleDateString('es-BO')}</p>
+            <p className='text-xs'>Ficha de operador · {formatDate(new Date())}</p>
           </header>
           <h1 className='text-xl font-bold mb-4'>
             {operadorImprimir.nombre || 'Sin nombre registrado'}
@@ -828,7 +826,7 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
             <div><dt className='text-xs text-slate-500'>Rol</dt><dd>{roleLabel(operadorImprimir.role)}</dd></div>
             <div><dt className='text-xs text-slate-500'>Nivel</dt><dd>{ROLE_META[operadorImprimir.role].nivel}</dd></div>
             <div><dt className='text-xs text-slate-500'>Estado</dt><dd>{operadorImprimir.activo ? 'Activo' : 'Inactivo'}</dd></div>
-            <div><dt className='text-xs text-slate-500'>Último acceso</dt><dd>{operadorImprimir.lastLoginAt ? new Date(operadorImprimir.lastLoginAt).toLocaleString('es-BO') : 'Sin registro'}</dd></div>
+            <div><dt className='text-xs text-slate-500'>Último acceso</dt><dd>{operadorImprimir.lastLoginAt ? formatDateTime(operadorImprimir.lastLoginAt) : 'Sin registro'}</dd></div>
             <div><dt className='text-xs text-slate-500'>ID de registro</dt><dd className='font-mono'>{operadorImprimir.id}</dd></div>
           </dl>
           <h2 className='text-sm font-bold mt-6 mb-2'>Permisos del rol</h2>

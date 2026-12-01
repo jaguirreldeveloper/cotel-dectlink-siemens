@@ -58,13 +58,28 @@ describe('cambiosDeEntrada', () => {
 });
 
 describe('fechaLegible', () => {
-  it('formatea un ISO válido en es-BO', () => {
-    const salida = fechaLegible('2026-11-11T15:30:00.000Z');
-    expect(salida).not.toBe('2026-11-11T15:30:00.000Z');
-    expect(salida).toContain('2026');
+  it('formatea un ISO válido en Bolivia (America/La_Paz, UTC-4)', () => {
+    expect(fechaLegible('2026-11-11T15:30:00.000Z')).toBe('11 nov 2026, 11:30 (UTC-4)');
   });
 
   it('devuelve el valor original si no es una fecha parseable', () => {
     expect(fechaLegible('no-es-fecha')).toBe('no-es-fecha');
+  });
+});
+
+describe('cambiosDeEntrada con campos temporales', () => {
+  it('muestra timestamps antes/después en la misma zona horaria', () => {
+    const cambios = cambiosDeEntrada({
+      accion: 'MODIFICAR',
+      payload: {
+        antes: { updated_at: '2026-11-11 15:30:00' },
+        despues: { updated_at: '2026-11-11 15:31:00' },
+      },
+    });
+    expect(cambios).toEqual([{
+      campo: 'Última modificación',
+      antes: '11 nov 2026, 11:30 (UTC-4)',
+      despues: '11 nov 2026, 11:31 (UTC-4)',
+    }]);
   });
 });

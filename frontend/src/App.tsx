@@ -264,7 +264,8 @@ export default function App() {
           />
         );
       case 'celdas-crud':
-      case 'celdas-resumen':
+      case 'celdas-indicadores':
+      case 'celdas-registros':
       case 'celdas-general':
       case 'celdas-tecnica':
       case 'celdas-lote':
@@ -277,7 +278,9 @@ export default function App() {
                   ? 'lote'
                   : activeTab === 'celdas-general'
                     ? 'general'
-                    : 'resumen'
+                    : activeTab === 'celdas-registros'
+                      ? 'registros'
+                      : 'indicadores'
             }
             operador={auth.operador}
             records={data.records}

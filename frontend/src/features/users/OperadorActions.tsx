@@ -25,10 +25,10 @@ const ANCHO_MENU = 224;
 const ALTO_ESTIMADO = 205;
 const MARGEN = 8;
 
-const boton = 'p-1.5 rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
-const activo = 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 dark:bg-slate-100 dark:border-slate-300 dark:text-slate-700 dark:hover:bg-slate-200';
+const boton = 'cursor-pointer p-1.5 rounded-lg border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
+const activo = 'cursor-pointer bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 dark:bg-slate-100 dark:border-slate-300 dark:text-slate-700 dark:hover:bg-slate-200';
 const inactivo = 'bg-slate-900 border-slate-800 text-slate-600 cursor-not-allowed dark:bg-slate-200 dark:border-slate-300';
-const item = 'flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
+const item = 'cursor-pointer flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
 
 /**
  * Acciones de una fila: Ver/Editar/Imprimir visibles y el resto en un menú

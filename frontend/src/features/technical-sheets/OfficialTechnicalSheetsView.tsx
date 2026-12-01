@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import { resolveCellName, useCells } from '@/entities/cell/useCells';
+import { formatDate } from '@/shared/utils/datetime';
 
 interface OfficialTechnicalSheetsViewProps {
   records: EnrichedSubscriberRecord[];
@@ -190,7 +191,7 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
                 </span>
               </div>
               <span className="text-[10px] text-slate-400 block mt-1">
-                Fecha Emisión: {new Date().toISOString().slice(0, 10)}
+                Fecha Emisión: {formatDate(new Date())}
               </span>
             </div>
           </div>

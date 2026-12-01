@@ -713,7 +713,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     <td className="py-2.5 px-3 text-right">
                       <button
                         onClick={() => onSelectRecord(record)}
-                        className="inline-flex items-center gap-1 text-slate-500 hover:text-emerald-600 text-xs font-medium transition"
+                        className="cursor-pointer inline-flex items-center gap-1 text-slate-500 hover:text-emerald-600 text-xs font-medium transition"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Ficha</span>

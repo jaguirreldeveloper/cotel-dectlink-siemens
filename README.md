@@ -356,16 +356,16 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 ---
 
-## 📌 Estado del proyecto / Handoff (2026-11-26)
+## 📌 Estado del proyecto / Handoff (2026-12-01)
 
 **Arquitectura actual**: monorepo pnpm (`frontend/` React 19 + TypeScript, `backend/` Laravel 13 / PHP 8.4, `scripts/` ETL, `packages/types`), PostgreSQL (local `cotel_dectlink` / Supabase), SPA servida por Laravel en producción y por Vite en desarrollo. Autorización con catálogo único en `backend/config/permissions.php`, middleware `permission:` y permisos efectivos en `/api/auth/me` (`rol ∪ extras − denegados`).
 
-**Entregas completas y sincronizadas en `main`** (versión **0.3.9**, tag `v0.3.9`; historial en `CHANGELOG.md`):
+**Entregas completas y sincronizadas en `main`** (versión **0.3.10**, tag `v0.3.10`; historial en `CHANGELOG.md`):
 
 - Panel de Celdas (RFP): KPIs, filtros, subcentral inline, detalle con bitácora, modal con mapa Leaflet y validación de rangos.
 - Escala del padrón: `/api/subscribers/page` y `/summary` agregados en SQL, preparado para 100.000 líneas.
 - 9 roles funcionales (incluye `GERENTE_AREA`, `JEFE_DEPARTAMENTO`, `ENCARGADO_AREA`), 12 operadores demo y portal «Mi línea» con token hasheado.
-- 60 celdas con **60 IDs corridos**: El Alto `1…30` (N° `1…30`, `RFP-ELA-001…030`) y La Paz `31…60` (N° `1…30`, `RFP-LP-001…030`). Ciclo de vida de 8 estados (`PLANEADA`, `INSTALADA`, `EN_SERVICIO`, `SUSPENDIDA`, `FUERA_DE_SERVICIO`, `EN_MANTENIMIENTO`, `BAJA`, `RETIRADA`) con estado eléctrico independiente (`ENCENDIDA`/`APAGADA`/`SIN_ENERGIA`) y bitácora por transición; baja/retiro conservan la fila por auditoría. El panel se organiza como un **grupo del sidebar** con 4 vistas/rutas: Resumen (`/celdas/resumen`, KPIs y distribución), Listado general (`/celdas/general`), Detalle técnico (`/celdas/tecnica`, DPI, medidor, tierras, corrientes, rangos y observaciones) y Generación por lote (`/celdas/lote`). Los filtros y la paginación se conservan entre ambas listas mediante `CeldasFiltersProvider`.
+- 60 celdas con **60 IDs corridos**: El Alto `1…30` (N° `1…30`, `RFP-ELA-001…030`) y La Paz `31…60` (N° `1…30`, `RFP-LP-001…030`). Ciclo de vida de 8 estados (`PLANEADA`, `INSTALADA`, `EN_SERVICIO`, `SUSPENDIDA`, `FUERA_DE_SERVICIO`, `EN_MANTENIMIENTO`, `BAJA`, `RETIRADA`) con estado eléctrico independiente (`ENCENDIDA`/`APAGADA`/`SIN_ENERGIA`) y bitácora por transición; baja/retiro conservan la fila por auditoría. El panel se organiza como un **grupo del sidebar** con 5 vistas/rutas: Indicadores (`/celdas/indicadores`, KPIs y distribución, sin tabla), Registros (`/celdas/registros`, tabla reutilizada sin duplicar lógica), Listado general (`/celdas/general`, sin cambios), Detalle técnico (`/celdas/tecnica`, DPI, medidor, tierras, corrientes, rangos y observaciones) y Generación por lote (`/celdas/lote`); `/celdas/resumen` compatible → `/celdas/indicadores`. Los filtros y la paginación se conservan entre Registros, Listado general y Detalle técnico mediante `CeldasFiltersProvider`.
 - Trazabilidad e integridad de celdas: `updated_at` con trigger en PostgreSQL, CHECKs de rango/coherencia y validación de `rangos_numeracion` (forma y solapes), con suite PostgreSQL local dedicada.
 - Módulo **Georreferenciación** (`/georreferenciacion`): carga de coordenadas reales por CSV para celdas y abonados con previsualización, aplicación transaccional y recálculo de estimadas que respeta calibraciones; el cambio se refleja automáticamente en padrón, detalle y mapas.
 - **GIS y Mapas** separado en dos vistas: **Cobertura GIS** (mapa limpio con barra flotante, leyenda plegable e inspector contextual) y **Panel de Análisis** (`/gis-analisis`: filtros, densidad/capacidad por celda con detección de sobrecapacidad —RFP 5 Mercedario 131/120—, ranking y exportación). Los filtros se comparten entre ambas vistas.
@@ -385,7 +385,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 - Portal demo: `/?portal=1&token=demo-token-mi-linea`.
 - Si los servidores se cancelan al reiniciar: `php artisan serve --port=8010` en `backend/` y `npx vite --host 127.0.0.1 --port 5173 --strictPort` en `frontend/`.
 
-**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test` (80 FE + 195 BE), `pnpm run build`, `pnpm test:e2e` (18/18 con `PW_CHANNEL=chromium`). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
+**Comandos de verificación**: `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build`, `pnpm run test:e2e` (`PW_CHANNEL=chromium`; frontend `pnpm --filter frontend test` **89/89**, e2e **19/19**). En `backend/`: `php generate-demo-tokens.php` (tokens para los specs de roles), `php artisan db:seed --class=CeldasRebuildSeeder --force`, `php artisan db:seed --class=PadronRealSeeder --force`, `php artisan padron:georeferenciar`, `vendor/bin/pint --dirty --format agent` tras tocar PHP.
 
 **Estado al cierre de la sesión (continúa el lunes)**:
 
@@ -399,7 +399,7 @@ Ciclo: crear rama desde `main` → implementar → verificar → PR → merge �
 
 ## 🛠️ Cambios recientes
 
-El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.9** (tag `v0.3.9`).
+El historial completo de cambios, por versión, está en [`CHANGELOG.md`](CHANGELOG.md). La versión actual es **0.3.10** (tag `v0.3.10`).
 
 ---
 
