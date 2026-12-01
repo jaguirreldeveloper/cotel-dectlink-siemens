@@ -554,17 +554,18 @@ export function AppSidebar({
         className={`${isCollapsed ? 'w-16' : 'w-64'} hidden lg:flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ease-in-out shrink-0 ${className}`}
         aria-label="Navegación principal"
       >
-        <div className="flex h-12 items-center justify-between px-3 border-b border-slate-200 dark:border-slate-800">
+        <div className="relative flex h-12 items-center justify-end px-3 border-b border-slate-200 dark:border-slate-800">
           {!isCollapsed && (
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="absolute inset-x-0 text-center text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pointer-events-none">
               Módulos
             </span>
           )}
           <button
             onClick={toggleCollapse}
-            className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-500 ml-auto"
+            className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-500 ml-auto relative z-10"
             aria-label={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
             aria-expanded={!isCollapsed}
+            title={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
           </button>

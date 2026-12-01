@@ -9,6 +9,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Changed
 
 - **Sidebar**: control de colapso unificado en el chevron del sidebar; eliminado el botón duplicado del header global (props `onToggleSidebar`/`sidebarCollapsed` retiradas de `UnifiedHeader`).
+- **Sidebar**: botón de colapso muestra tooltip nativo (`title`) «Colapsar barra lateral» / «Expandir barra lateral» al pasar el mouse; «Módulos» centrado en la cabecera del sidebar.
 
 ### Added
 
