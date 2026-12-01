@@ -12,6 +12,7 @@
 - [x] **PR #36** — **Búsqueda rápida de módulos + `Ctrl/Cmd+K`**: filtro por nombre de grupo/tab, `Esc`/limpiar, grupos forzados abiertos, expande si colapsado, móvil + desktop.
 - [x] **PR #37** — **Badges dinámicos** por tab: `dynamicBadges?: Partial<Record<AppTabId, number>>`; resolución `dynamicBadges` > `table`/`recordCount` > `audit`/`auditIssueCount` > `tab.badge`; `badgeFor` reutilizado en `renderTab` y `activeCount`.
 - [x] **PR #39** — **Revert de PR #38**: se retira «Accesos recientes + fijados (pinned)» para **no duplicar** opciones y **respetar la agrupación original de menús**; sidebar vuelve al estado de PR #37.
+- [x] **PR #41** — **Botón de colapso con tooltip + «Módulos» centrado**: chevron muestra tooltip nativo (`title`) «Colapsar barra lateral» / «Expandir barra lateral» al pasar el mouse; `aria-label`/`aria-expanded` intactos; header `relative` con span `absolute inset-x-0 text-center pointer-events-none`, botón `relative z-10`; «Módulos» centrado cuando expandido, oculto en colapsado; en colapsado el botón queda solo a la derecha.
 
 ### GIS Cobertura + Navegación y Centrado (2026-11-30, releases v0.3.8 → v0.3.9)
 - [x] **v0.3.8** — El mapa de Cobertura GIS muestra **solo celdas con usuarios asignados** y descarta las marcadas `CELDA INEXISTENTE …` (helper `gisVisibility.ts` → `celdasVisiblesConAbonados`); banner «Geolocalización de Abonados y Cobertura de Estaciones Base Siemens» + exports GeoJSON/KML movidos a la nueva pestaña lateral **«GIS · Info y exportación»** (`/gis-info`, `GisInfoView`).
@@ -98,10 +99,10 @@ Plan de 5 fases sobre las vistas Padrón / Abonados por Celda / Detalle por Celd
 - Servidores: Backend `:8010` y Frontend `:5173` (en `127.0.0.1`; FE en `http://127.0.0.1:5173`, BE en `http://127.0.0.1:8010`)
 
 ## 🗂️ Estado del repositorio
-- `main` sincronizada con `origin/main`, HEAD `6b5a6f4`, árbol limpio (+ esta documentación).
-- Últimos commits: `6b5a6f4` Revert accesos recientes/fijados (#39), `b664b70` (#38), `0365e0d` badges dinámicos (#37), `8c375c0` búsqueda rápida + Ctrl+K (#36), `b3611cb` persistir grupos (#35), `4209a9d` docs (#34), `a61783d` flyout (#33), `3324061` colapso único (#32), `b665cbc` release v0.3.9 (#30).
+- `main` sincronizada con `origin/main`, HEAD `461de42`, árbol limpio (+ esta documentación).
+- Últimos commits: `461de42` tooltip colapso + «Módulos» centrado (#41), `0b5d7db` docs (#40), `6b5a6f4` Revert accesos recientes/fijados (#39), `b664b70` (#38), `0365e0d` badges dinámicos (#37), `8c375c0` búsqueda rápida + Ctrl+K (#36), `b3611cb` persistir grupos (#35), `4209a9d` docs (#34), `a61783d` flyout (#33), `3324061` colapso único (#32), `b665cbc` release v0.3.9 (#30).
 - Releases publicados: **v0.3.9** (tag `v0.3.9`, PR #30) → **v0.3.8** (PR #28) → **v0.3.7** (PR #27) → **v0.3.6** (PR #26) → ...
-- PRs recientes integrados: #26–#39 (release v0.3.9 + sidebar + handoff; #38 revertido por #39).
+- PRs recientes integrados: #26–#41 (release v0.3.9 + sidebar + handoff; #38 revertido por #39; #40 docs; #41 tooltip colapso + «Módulos» centrado).
 - Rama `feat/celdas-enlaces-mapa` (`cdfbc48`) conservada como respaldo en `origin`.
 - `backend/public/` ya no versiona `assets/` ni `index.html` (ignorados en `backend/.gitignore`): se generan con `pnpm run build` (vite build + `copy:dist`).
 
