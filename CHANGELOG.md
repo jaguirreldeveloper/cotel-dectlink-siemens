@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-02
+
 ### Added
 
 - **Celdas (RFP)**: botón `Imprimir` en Indicadores/Registros/Listado general/Detalle técnico; imprime vista actual con encabezado COTEL, fecha, filtros aplicados, total y tabla completa filtrada (o KPIs/distribución en Indicadores); mantiene impresión de ficha individual por celda.
@@ -194,7 +196,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.11...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.12...HEAD
+[0.3.12]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.12
 [0.3.11]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.11
 [0.3.10]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.10
 [0.3.9]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.9
