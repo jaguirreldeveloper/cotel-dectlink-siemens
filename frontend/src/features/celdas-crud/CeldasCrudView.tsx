@@ -1309,12 +1309,16 @@ export function CeldasCrudView({
                             {fechaLegible(e.createdAt)}
                           </span>
                         </div>
-                        <div className='mt-0.5'>
-                          <div className='text-[11px] text-slate-400'>
+                        <div className='mt-0.5 space-y-0.5 text-[11px]'>
+                          <div className='text-slate-400'>
+                            <span className='text-slate-500'>Operador:</span>{' '}
                             {e.operadorNombre ?? e.operadorEmail ?? e.operador ?? 'Sistema'}
                           </div>
                           {e.operadorNombre && e.operadorEmail && (
-                            <div className='text-[10px] text-slate-500'>{e.operadorEmail}</div>
+                            <div className='text-slate-500'>
+                              <span className='text-slate-500'>Correo:</span>{' '}
+                              <span className='text-slate-400'>{e.operadorEmail}</span>
+                            </div>
                           )}
                         </div>
                         {cambios.length > 0 && (
