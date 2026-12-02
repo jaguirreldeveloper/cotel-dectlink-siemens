@@ -122,7 +122,10 @@ export async function fetchHistorialEstados(id: number): Promise<EstadoHistorial
 export interface EntradaBitacora {
   id: number;
   accion: string;
+  /** Nombre o correo (compatibilidad). Preferir operadorNombre/operadorEmail en UI. */
   operador: string | null;
+  operadorNombre?: string | null;
+  operadorEmail?: string | null;
   payload: Record<string, unknown> | null;
   createdAt: string;
 }
