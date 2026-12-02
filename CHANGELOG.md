@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.13] - 2026-12-02
+
 ### Fixed
 
 - **Impresión**: se oculta el shell de la app (header/sidebar/footer/modales) y se normaliza el layout en `@media print` para evitar solapamiento del encabezado de navegación sobre reportes/fichas; aplica a todas las impresiones (Celdas, Usuarios, Fichas Técnicas Oficiales).
@@ -200,7 +202,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.12...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.13...HEAD
+[0.3.13]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.13
 [0.3.12]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.12
 [0.3.11]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.11
 [0.3.10]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.10
