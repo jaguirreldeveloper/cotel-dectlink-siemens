@@ -4,7 +4,7 @@ export const APP_LOCALE = 'es-BO';
 export const APP_UTC_OFFSET = 'UTC-4';
 /** Texto reutilizable para explicar cómo se presentan fechas y horas. */
 export const APP_TIME_ZONE_NOTE =
-  `Fecha y hora: dd mmm aaaa, HH:mm (${APP_UTC_OFFSET}) · zona horaria Bolivia (${APP_TIME_ZONE}).`;
+  `Fecha y hora: ddd, dd mmm aaaa, HH:mm (${APP_UTC_OFFSET}) · zona horaria Bolivia (${APP_TIME_ZONE}).`;
 
 export const MISSING_DATE_TEXT = '—';
 
@@ -15,6 +15,7 @@ const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const formatter = new Intl.DateTimeFormat(APP_LOCALE, {
   timeZone: APP_TIME_ZONE,
+  weekday: 'short',
   day: '2-digit',
   month: 'short',
   year: 'numeric',
@@ -58,7 +59,7 @@ function parseInstant(value: FechaEntrada): Date | null {
 }
 
 /**
- * Fecha + hora para auditoría y registros: `11 nov 2026, 11:30 (UTC-4)`.
+ * Fecha + hora para auditoría y registros: `mié, 11 nov 2026, 11:30 (UTC-4)`.
  * Se muestra siempre en Bolivia (America/La_Paz), sin depender del navegador.
  */
 export function formatDateTime(value: FechaEntrada, fallback: string = MISSING_DATE_TEXT): string {

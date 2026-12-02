@@ -15,14 +15,14 @@ describe('fechas institucionales (Bolivia / America/La_Paz)', () => {
   });
 
   it('convierte UTC a Bolivia (UTC-4), formato dd mmm aaaa, HH:mm (UTC-4)', () => {
-    expect(formatDateTime('2026-11-11T15:30:00.000Z')).toBe('11 nov 2026, 11:30 (UTC-4)');
-    expect(formatAuditDateTime('2026-11-11T15:30:00.000Z')).toBe('11 nov 2026, 11:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11T15:30:00.000Z')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
+    expect(formatAuditDateTime('2026-11-11T15:30:00.000Z')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
   });
 
   it('acepta ISO con offset y timestamps SQL sin zona como UTC', () => {
-    expect(formatDateTime('2026-11-11T11:30:00-04:00')).toBe('11 nov 2026, 11:30 (UTC-4)');
-    expect(formatDateTime('2026-11-11T15:30:00+00:00')).toBe('11 nov 2026, 11:30 (UTC-4)');
-    expect(formatDateTime('2026-11-11 15:30:00')).toBe('11 nov 2026, 11:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11T11:30:00-04:00')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11T15:30:00+00:00')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11 15:30:00')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
   });
 
   it('considera que un instante puede cambiar de día al convertir a Bolivia', () => {
