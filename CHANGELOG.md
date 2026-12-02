@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.14] - 2026-12-02
+
 ### Fixed
 
 - **Tests/datetime**: alinea expectativas de `formatDateTime` con el formato institucional que incluye día de semana corto (`mar, 10 nov 2026, ...`).
@@ -206,7 +208,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.13...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.14...HEAD
+[0.3.14]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.14
 [0.3.13]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.13
 [0.3.12]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.12
 [0.3.11]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.11
