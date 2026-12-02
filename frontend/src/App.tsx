@@ -336,7 +336,8 @@ export default function App() {
     <CeldasFiltersProvider>
     <GisFiltersProvider>
     <ErrorBoundary>
-      <div className='min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans'>
+      <div className='min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans print:min-h-0 print:h-auto print:bg-white print:text-slate-900'>
+        <div className='print:hidden'>
         <UnifiedHeader
           dataSource={data.dataSource}
           rawCount={data.rawRecords.length}
@@ -360,8 +361,10 @@ export default function App() {
           isDemoMode={auth.isDemoMode}
           onOpenLogin={auth.logout}
         />
+        </div>
 
-        <div className='flex flex-1 overflow-hidden'>
+        <div className='flex flex-1 overflow-hidden print:overflow-visible print:h-auto print:block'>
+          <div className='print:hidden'>
           <AppSidebar
             activeTab={activeTab}
             onTabChange={setActiveTab}
@@ -374,21 +377,25 @@ export default function App() {
             mobileOpen={mobileSidebarOpen}
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
+          </div>
 
-          <main className='flex-1 overflow-auto bg-slate-100 dark:bg-slate-950'>
-            <div className='max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6'>
+          <main className='flex-1 overflow-auto bg-slate-100 dark:bg-slate-950 print:overflow-visible print:h-auto print:bg-white print:flex-none'>
+            <div className='max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 print:max-w-none print:px-0 print:py-0 print:mx-0'>
               {renderActiveView()}
             </div>
           </main>
         </div>
 
+        <div className='print:hidden'>
         <AppFooter
           dataSource={data.dataSource}
           rawCount={data.rawRecords.length}
           loadAttempt={data.loadAttempt}
           maxLoadAttempts={data.maxLoadAttempts}
         />
+        </div>
 
+        <div className='print:hidden'>
         <RecordDetailModal
           record={data.selectedRecord}
           onClose={data.clearSelection}
@@ -414,6 +421,7 @@ export default function App() {
           onClose={() => setIsGitModalOpen(false)}
           onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         />
+        </div>
       </div>
     </ErrorBoundary>
     </GisFiltersProvider>

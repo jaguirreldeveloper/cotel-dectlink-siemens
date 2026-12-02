@@ -854,6 +854,32 @@ body {
   background: rgb(148 163 184 / 0.6);
 }
 
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #0f172a !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Evita solapamientos por contenedores sticky/fixed del shell. */
+  .sticky,
+  .fixed {
+    position: static !important;
+  }
+}
+
 /* Tabla con ancho mínimo para evitar colapso en móviles */
 .table-min-width {
   min-width: 800px;
