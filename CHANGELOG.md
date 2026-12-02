@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Impresión/tablas**: aumenta `@page` margin-top a 30mm y asegura fondo blanco en `thead th` para que los encabezados de columnas se repitan visibles en cada página sin quedar ocultos por el header fijo.
+
 ## [0.3.18] - 2026-12-02
 
 ### Changed
