@@ -10,7 +10,7 @@ import {
 import { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import { resolveCellName, useCells } from '@/entities/cell/useCells';
 import { APP_TIME_ZONE_NOTE, formatDateTime } from '@/shared/utils/datetime';
-import { PrintReportFooter } from '@/shared/ui/PrintReport';
+import { PrintReportFooter, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
 
 interface OfficialTechnicalSheetsViewProps {
   records: EnrichedSubscriberRecord[];
@@ -163,6 +163,10 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
       {/* INDIVIDUAL TECHNICAL SHEET (Optimized for Screen and Print) */}
       {activeSubTab === 'individual' && selectedSub && (
         <div className="bg-white text-slate-900 border border-slate-300 rounded-xl p-8 shadow-md max-w-4xl mx-auto print:border-none print:shadow-none print:p-0 print:m-0 space-y-6">
+          <PrintReportRunningHeader
+            system="Siemens DECTlink · Fichas Técnicas Oficiales"
+            title={`Ficha técnica: ${selectedSub.nombre} (#${selectedSub.nro})`}
+          />
           {/* Official Header */}
           <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
             <div className="flex items-center gap-3">
@@ -403,6 +407,10 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
       {/* CONSOLIDATED REGULATORY REPORT FOR ATT */}
       {activeSubTab === 'consolidated_att' && (
         <div className="bg-white text-slate-900 border border-slate-300 rounded-xl p-8 shadow-md max-w-5xl mx-auto print:border-none print:shadow-none print:p-0 print:m-0 space-y-6">
+          <PrintReportRunningHeader
+            system="Siemens DECTlink · Fichas Técnicas Oficiales"
+            title="Informe técnico consolidado DECTlink - ATT"
+          />
           <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
             <div>
               <h1 className="text-base font-extrabold uppercase tracking-tight text-slate-900">

@@ -856,7 +856,7 @@ body {
 
 @media print {
   @page {
-    margin: 12mm 12mm 16mm 12mm;
+    margin: 32mm 12mm 22mm 12mm;
 
     @bottom-right {
       content: "Página " counter(page) " de " counter(pages);
@@ -883,6 +883,28 @@ body {
   .sticky,
   .fixed {
     position: static !important;
+  }
+
+  .print-run-header,
+  .print-run-footer {
+    position: fixed !important;
+    left: 0;
+    right: 0;
+    background: #fff;
+    color: #0f172a;
+    z-index: 50;
+  }
+
+  .print-run-header {
+    top: 0;
+    padding: 10mm 12mm 3mm 12mm;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .print-run-footer {
+    bottom: 0;
+    padding: 2mm 45mm 8mm 12mm;
+    border-top: 1px solid #cbd5e1;
   }
 
   thead {
