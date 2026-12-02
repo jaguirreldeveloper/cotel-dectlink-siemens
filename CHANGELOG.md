@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.18] - 2026-12-02
+
 ### Changed
 
 - **Impresión/reportes**: se compacta el encabezado repetido y se ajusta `@page` margin-top (32mm→26mm) para evitar que el contenido del reporte baje en exceso; reduce riesgo de solapamiento con filas en páginas siguientes.
@@ -231,7 +233,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.17...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.18...HEAD
+[0.3.18]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.18
 [0.3.17]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.17
 [0.3.16]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.16
 [0.3.15]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.15
