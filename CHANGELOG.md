@@ -6,6 +6,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Impresión/reportes**: encabezados y pies estandarizados en Celdas (vista/ficha), Usuarios (ficha) y Fichas Técnicas Oficiales; timestamp de generación con `America/La_Paz (UTC-4)`, usuario y nota de zona horaria.
+- **Impresión/paginación**: CSS `@page` con numeración best-effort “Página X de Y” (motores compatibles), repetición de `thead` y reglas `print-avoid-break` para reducir cortes incómodos en tablas largas.
+
 ## [0.3.14] - 2026-12-02
 
 ### Fixed

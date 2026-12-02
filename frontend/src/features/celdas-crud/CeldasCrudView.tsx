@@ -23,7 +23,8 @@ import { Modal } from '@/shared/ui/Modal';
 import { TablePagination } from '@/shared/ui/TablePagination';
 import { ToastViewport, useToasts, TOAST_DURATION } from '@/shared/ui/Toast';
 import { pageRange } from '@/shared/utils/pagination';
-import { APP_TIME_ZONE_NOTE, formatDate } from '@/shared/utils/datetime';
+import { APP_TIME_ZONE_NOTE } from '@/shared/utils/datetime';
+import { PrintReportFooter, PrintReportHeader } from '@/shared/ui/PrintReport';
 import { Select } from '@/shared/ui/Select';
 import { invalidateCellsCache } from '@/entities/cell/useCells';
 import { infraApi } from '@/features/infraestructura/api';
@@ -1705,17 +1706,11 @@ export function CeldasCrudView({
 
       {vistaImprimir && !celdaImprimir && (
         <section className='hidden print:block bg-white text-slate-900 p-8 max-w-[1100px] mx-auto'>
-          <header className='flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-4 gap-4'>
-            <div>
-              <p className='font-bold text-lg'>COTEL R.L.</p>
-              <p className='text-xs'>Siemens DECTlink · Panel de Celdas RFP</p>
-              <p className='text-sm font-semibold mt-1'>{tituloVistaImpresion}</p>
-            </div>
-            <div className='text-right text-xs text-slate-600'>
-              <p>Fecha: {formatDate(new Date())}</p>
-              <p>Total: {modo === 'indicadores' ? resumen.total : filas.length} registro(s)</p>
-            </div>
-          </header>
+          <PrintReportHeader
+            system='Siemens DECTlink · Panel de Celdas RFP'
+            title={tituloVistaImpresion}
+            rightMeta={[`Total: ${modo === 'indicadores' ? resumen.total : filas.length} registro(s)`]}
+          />
 
           {filtrosImpresion && modo !== 'indicadores' && (
             <p className='text-[11px] text-slate-600 mb-3'><span className='font-semibold'>Filtros:</span> {filtrosImpresion}</p>
@@ -1732,7 +1727,7 @@ export function CeldasCrudView({
                   ['Sin calibrar', String(resumen.sinCalibrar)],
                   ['Sin subcentral', String(resumen.sinSubcentral)],
                 ].map(([label, value]) => (
-                  <div key={label} className='border border-slate-300 rounded p-2'>
+                  <div key={label} className='border border-slate-300 rounded p-2 print-avoid-break'>
                     <div className='text-[10px] uppercase tracking-wider text-slate-500'>{label}</div>
                     <div className='text-lg font-bold font-mono'>{value}</div>
                   </div>
@@ -1744,7 +1739,7 @@ export function CeldasCrudView({
                   ['Por estado', distribucion.estados],
                   ['Por energía', distribucion.energias],
                 ] as const).map(([titulo, items]) => (
-                  <div key={titulo} className='border border-slate-300 rounded p-2'>
+                  <div key={titulo} className='border border-slate-300 rounded p-2 print-avoid-break'>
                     <h3 className='font-bold text-[11px] uppercase tracking-wider text-slate-600 mb-2'>{titulo}</h3>
                     <ul className='space-y-1'>
                       {items.map(([nombre, total]) => (
@@ -1807,7 +1802,7 @@ export function CeldasCrudView({
                         String(count),
                       ];
                   return (
-                    <tr key={c.id} className='border-b border-slate-200 align-top'>
+                    <tr key={c.id} className='border-b border-slate-200 align-top print-avoid-break'>
                       {celdas.map((val, i) => (
                         <td key={i} className='py-1 pr-2'>{val}</td>
                       ))}
@@ -1818,23 +1813,18 @@ export function CeldasCrudView({
             </table>
           )}
 
-          <footer className='mt-6 border-t border-slate-300 pt-2 text-[10px] text-slate-500'>
-            Documento generado por COTEL DECTlink · Uso interno · {operador?.email ?? '—'} · {APP_TIME_ZONE_NOTE}
-          </footer>
+          <PrintReportFooter user={operador?.email} />
         </section>
       )}
 
       {celdaImprimir && (
         <section className='hidden print:block bg-white text-slate-900 p-10 max-w-3xl mx-auto'>
-          <header className='flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-6'>
-            <div>
-              <p className='font-bold text-lg'>COTEL R.L.</p>
-              <p className='text-xs'>Siemens DECTlink · Panel de Celdas RFP</p>
-            </div>
-            <p className='text-xs'>Ficha de celda · {formatDate(new Date())}</p>
-          </header>
-          <h1 className='text-xl font-bold mb-4'>{celdaImprimir.nombre}</h1>
-          <dl className='grid grid-cols-2 gap-3 text-sm border border-slate-300 rounded p-4'>
+          <PrintReportHeader
+            system='Siemens DECTlink · Panel de Celdas RFP'
+            title={`Ficha de celda: ${celdaImprimir.nombre}`}
+            rightMeta={[`RFP/ID: ${celdaImprimir.id}`, `Código: ${celdaImprimir.codigo}`]}
+          />
+          <dl className='grid grid-cols-2 gap-3 text-sm border border-slate-300 rounded p-4 print-avoid-break'>
             <div><dt className='text-xs text-slate-500'>RFP / ID</dt><dd className='font-mono'>{celdaImprimir.id}</dd></div>
             <div><dt className='text-xs text-slate-500'>Código</dt><dd className='font-mono'>{celdaImprimir.codigo}</dd></div>
             <div><dt className='text-xs text-slate-500'>Número / municipio</dt><dd>{celdaImprimir.numeroCelda ?? '—'} · {celdaImprimir.municipio ?? '—'}</dd></div>
@@ -1848,9 +1838,7 @@ export function CeldasCrudView({
             <div><dt className='text-xs text-slate-500'>Flotante / carga</dt><dd>{celdaImprimir.corrienteFlotanteA ?? '—'} A / {celdaImprimir.corrienteCargaA ?? (celdaImprimir.observaciones ?? '—')}</dd></div>
             <div className='col-span-2'><dt className='text-xs text-slate-500'>Rangos de numeración</dt><dd className='font-mono text-xs'>{(celdaImprimir.rangosNumeracion ?? []).map(r => `${r.desde}-${r.hasta}`).join(' | ') || '—'}</dd></div>
           </dl>
-          <footer className='mt-8 border-t border-slate-300 pt-3 text-[10px] text-slate-500'>
-            Documento generado por COTEL DECTlink · Uso interno · {operador?.email}
-          </footer>
+          <PrintReportFooter user={operador?.email} />
         </section>
       )}
 

@@ -9,7 +9,8 @@ import {
 } from 'lucide-react';
 import { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import { resolveCellName, useCells } from '@/entities/cell/useCells';
-import { formatDate } from '@/shared/utils/datetime';
+import { APP_TIME_ZONE_NOTE, formatDateTime } from '@/shared/utils/datetime';
+import { PrintReportFooter } from '@/shared/ui/PrintReport';
 
 interface OfficialTechnicalSheetsViewProps {
   records: EnrichedSubscriberRecord[];
@@ -190,8 +191,11 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
                   FTH-DECT-{selectedSub.numero}
                 </span>
               </div>
-              <span className="text-[10px] text-slate-400 block mt-1">
-                Fecha Emisión: {formatDate(new Date())}
+              <span className="text-[10px] text-slate-500 block mt-1">
+                Generado: {formatDateTime(new Date())}
+              </span>
+              <span className="text-[10px] text-slate-400 block">
+                {APP_TIME_ZONE_NOTE}
               </span>
             </div>
           </div>
@@ -391,6 +395,7 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
               y los estándares técnicos de emisión electromagnética de la Autoridad de Regulación y
               Fiscalización de Telecomunicaciones y Transportes (ATT) del Estado Plurinacional de Bolivia.
             </div>
+            <PrintReportFooter />
           </div>
         </div>
       )}
@@ -409,7 +414,9 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
             </div>
             <div className="text-right text-xs">
               <span className="font-bold text-slate-800 block">COTEL Telecom R.L.</span>
-              <span className="text-slate-500">Área EAI Tilata - Viacha</span>
+              <span className="text-slate-500 block">Área EAI Tilata - Viacha</span>
+              <span className="text-slate-500 block mt-1">Generado: {formatDateTime(new Date())}</span>
+              <span className="text-slate-400 block">{APP_TIME_ZONE_NOTE}</span>
             </div>
           </div>
 
@@ -459,6 +466,7 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
               ni B28 (700 MHz).
             </p>
           </div>
+          <PrintReportFooter />
         </div>
       )}
     </div>
