@@ -1757,74 +1757,61 @@ export function CeldasCrudView({
               ? ['#', 'ID', 'Código', 'Nombre', 'Estado', 'Energía', 'Municipio', 'Zona', 'Subcentral', 'Lat', 'Lon', 'Canales', 'Abon.', 'DPI', 'Medidor', 'Res.Ω', 'Rangos']
               : ['#', 'ID', 'Código', 'Nombre', 'Subcentral', 'Estado', 'Municipio', 'Capacidad', 'Ocupación', 'Usuarios'];
             return (
-              <>
-                <div className='print-run-table-head hidden print:block' aria-hidden='true'>
-                  <table className='w-full text-[10px] border-collapse'>
-                    <thead>
-                      <tr className='border-b border-slate-400'>
-                        {columnasImpresion.map(h => (
-                          <th key={h} className='text-left py-1 pr-2 font-semibold text-slate-700 bg-white'>{h}</th>
+              <table className='w-full text-[10px] border-collapse'>
+                <thead>
+                  <tr className='border-b border-slate-400'>
+                    {columnasImpresion.map(h => (
+                      <th key={h} className='text-left py-1 pr-2 font-semibold text-slate-700'>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((c, idx) => {
+                    const count = abonadosPorCelda.get(c.id) ?? 0;
+                    const pct = ocupacionCelda(c, count);
+                    const rangos = (c.rangosNumeracion ?? []).map(r => `${r.desde}-${r.hasta}`).join(' | ') || '—';
+                    const comun = [
+                      String(idx + 1),
+                      String(c.id),
+                      c.codigo ?? '—',
+                      c.nombre,
+                    ];
+                    const celdas = vista === 'tecnica'
+                      ? [
+                          ...comun,
+                          ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
+                          ETIQUETA_ENERGIA[c.estadoEnergia as EstadoEnergia] ?? c.estadoEnergia,
+                          c.municipio ?? '—',
+                          c.zona ?? '—',
+                          c.nombreSubcentral ?? '—',
+                          c.latitud?.toFixed(5) ?? '—',
+                          c.longitud?.toFixed(5) ?? '—',
+                          c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
+                          c.capacidadAbonadosPrevista != null ? String(c.capacidadAbonadosPrevista) : '—',
+                          c.codigoDpi ?? '—',
+                          c.numeroMedidor ?? '—',
+                          c.resistenciaTierraOhm != null ? String(c.resistenciaTierraOhm) : '—',
+                          rangos,
+                        ]
+                      : [
+                          ...comun,
+                          c.nombreSubcentral ?? '—',
+                          ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
+                          c.municipio ?? '—',
+                          c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
+                          pct != null ? `${count}/${c.capacidadCanales} (${pct}%)` : '—',
+                          String(count),
+                        ];
+                    return (
+                      <tr key={c.id} className='border-b border-slate-200 align-top print-avoid-break'>
+                        {celdas.map((val, i) => (
+                          <td key={i} className='py-1 pr-2'>{val}</td>
                         ))}
                       </tr>
-                    </thead>
-                  </table>
-                </div>
-                <table className='w-full text-[10px] border-collapse'>
-                  <thead className='print:hidden'>
-                    <tr className='border-b border-slate-400'>
-                      {columnasImpresion.map(h => (
-                        <th key={h} className='text-left py-1 pr-2 font-semibold text-slate-700'>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filas.map((c, idx) => {
-                      const count = abonadosPorCelda.get(c.id) ?? 0;
-                      const pct = ocupacionCelda(c, count);
-                      const rangos = (c.rangosNumeracion ?? []).map(r => `${r.desde}-${r.hasta}`).join(' | ') || '—';
-                      const comun = [
-                        String(idx + 1),
-                        String(c.id),
-                        c.codigo ?? '—',
-                        c.nombre,
-                      ];
-                      const celdas = vista === 'tecnica'
-                        ? [
-                            ...comun,
-                            ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
-                            ETIQUETA_ENERGIA[c.estadoEnergia as EstadoEnergia] ?? c.estadoEnergia,
-                            c.municipio ?? '—',
-                            c.zona ?? '—',
-                            c.nombreSubcentral ?? '—',
-                            c.latitud?.toFixed(5) ?? '—',
-                            c.longitud?.toFixed(5) ?? '—',
-                            c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
-                            c.capacidadAbonadosPrevista != null ? String(c.capacidadAbonadosPrevista) : '—',
-                            c.codigoDpi ?? '—',
-                            c.numeroMedidor ?? '—',
-                            c.resistenciaTierraOhm != null ? String(c.resistenciaTierraOhm) : '—',
-                            rangos,
-                          ]
-                        : [
-                            ...comun,
-                            c.nombreSubcentral ?? '—',
-                            ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
-                            c.municipio ?? '—',
-                            c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
-                            pct != null ? `${count}/${c.capacidadCanales} (${pct}%)` : '—',
-                            String(count),
-                          ];
-                      return (
-                        <tr key={c.id} className='border-b border-slate-200 align-top print-avoid-break'>
-                          {celdas.map((val, i) => (
-                            <td key={i} className='py-1 pr-2'>{val}</td>
-                          ))}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </>
+                    );
+                  })}
+                </tbody>
+              </table>
             );
           })()}
 
