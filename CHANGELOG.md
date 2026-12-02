@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.21] - 2026-12-02
+
 ### Fixed
 
 - **Impresión/tablas**: revierte la barra fija desalineada de encabezados de columna; restaura `thead` real con `table-header-group`, aumenta `@page` margin-top a 34mm y limita `.print-run-header` a `max-height: 20mm` para que los encabezados de columna sean visibles en todas las páginas.
@@ -249,7 +251,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.20...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.21...HEAD
+[0.3.21]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.21
 [0.3.20]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.20
 [0.3.19]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.19
 [0.3.18]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.18
