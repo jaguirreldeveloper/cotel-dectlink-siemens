@@ -856,7 +856,7 @@ body {
 
 @media print {
   @page {
-    margin: 32mm 12mm 20mm 12mm;
+    margin: 34mm 12mm 20mm 12mm;
 
     @bottom-right {
       content: "Página " counter(page) " de " counter(pages);
@@ -899,29 +899,14 @@ body {
     top: 0;
     padding: 5mm 12mm 2mm 12mm;
     border-bottom: 1px solid #cbd5e1;
+    max-height: 20mm;
+    overflow: hidden;
   }
 
   .print-run-footer {
     bottom: 0;
     padding: 2mm 45mm 7mm 12mm;
     border-top: 1px solid #cbd5e1;
-  }
-
-  .print-run-table-head {
-    position: fixed !important;
-    top: 22mm;
-    left: 20mm;
-    right: 20mm;
-    background: #fff;
-    z-index: 40;
-    padding-bottom: 1mm;
-    border-bottom: 1px solid #94a3b8;
-    box-sizing: border-box;
-  }
-
-  .print-run-table-head--flush {
-    left: 12mm;
-    right: 12mm;
   }
 
   thead {

@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Impresión/tablas**: revierte la barra fija desalineada de encabezados de columna; restaura `thead` real con `table-header-group`, aumenta `@page` margin-top a 34mm y limita `.print-run-header` a `max-height: 20mm` para que los encabezados de columna sean visibles en todas las páginas.
+
 ## [0.3.20] - 2026-12-02
 
 ### Fixed

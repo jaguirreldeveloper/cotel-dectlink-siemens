@@ -433,23 +433,8 @@ export const OfficialTechnicalSheetsView: React.FC<OfficialTechnicalSheetsViewPr
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
               1. Padrón de Estaciones Base Siemens RFP Homologadas
             </h3>
-            <div className="print-run-table-head print-run-table-head--flush hidden print:block" aria-hidden="true">
-              <table className="w-full text-left text-xs border border-slate-200">
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                  <tr>
-                    <th className="p-2 bg-slate-100">Celda</th>
-                    <th className="p-2 bg-slate-100">Estación Base</th>
-                    <th className="p-2 bg-slate-100">Modelo Hardware</th>
-                    <th className="p-2 bg-slate-100">Banda Frecuencia</th>
-                    <th className="p-2 bg-slate-100">Coordenadas WGS84</th>
-                    <th className="p-2 bg-slate-100">Radio (km)</th>
-                    <th className="p-2 bg-slate-100">Canales</th>
-                  </tr>
-                </thead>
-              </table>
-            </div>
             <table className="w-full text-left text-xs border border-slate-200">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 print:hidden">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                 <tr>
                   <th className="p-2">Celda</th>
                   <th className="p-2">Estación Base</th>
