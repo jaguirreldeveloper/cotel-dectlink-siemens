@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-12-02
+
 ### Changed
 
 - **Fechas y auditoría**: timestamps de historial/registros incluyen día de semana corto en Bolivia (`mié, 11 nov 2026, 11:30 (UTC-4)`); `APP_TIME_ZONE_NOTE` y pruebas actualizadas.
@@ -188,7 +190,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.10...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.11...HEAD
+[0.3.11]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.11
 [0.3.10]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.10
 [0.3.9]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.9
 [0.3.6]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.6
