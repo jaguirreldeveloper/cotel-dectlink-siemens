@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- **Celdas (RFP)**: botón `Imprimir` en Indicadores/Registros/Listado general/Detalle técnico; imprime vista actual con encabezado COTEL, fecha, filtros aplicados, total y tabla completa filtrada (o KPIs/distribución en Indicadores); mantiene impresión de ficha individual por celda.
+
 ## [0.3.11] - 2026-12-02
 
 ### Changed
