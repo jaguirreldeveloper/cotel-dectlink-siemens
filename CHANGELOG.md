@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Impresión/pie de página**: se simplifica el pie de reportes para evitar redundancia con el encabezado; ahora muestra `COTEL DECTlink · Uso interno · Generado por {usuario}` (el timestamp UTC-4 ya figura en el encabezado).
+
 ## [0.3.15] - 2026-12-02
 
 ### Changed

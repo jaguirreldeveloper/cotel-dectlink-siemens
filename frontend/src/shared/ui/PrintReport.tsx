@@ -1,4 +1,4 @@
-import { APP_TIME_ZONE_NOTE, formatDateTime } from '@/shared/utils/datetime';
+import { formatDateTime } from '@/shared/utils/datetime';
 
 interface PrintReportHeaderProps {
   system: string;
@@ -37,13 +37,12 @@ export function PrintReportHeader({
 
 interface PrintReportFooterProps {
   user?: string | null;
-  generatedAt?: Date;
 }
 
-export function PrintReportFooter({ user, generatedAt = new Date() }: PrintReportFooterProps) {
+export function PrintReportFooter({ user }: PrintReportFooterProps) {
   return (
     <footer className='mt-6 border-t border-slate-300 pt-2 text-[10px] text-slate-500 print-avoid-break'>
-      Documento generado por COTEL DECTlink · Uso interno · {user ?? '—'} · {formatDateTime(generatedAt)} · {APP_TIME_ZONE_NOTE}
+      COTEL DECTlink · Uso interno · Generado por {user ?? '—'}
     </footer>
   );
 }
