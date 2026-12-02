@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.15] - 2026-12-02
+
 ### Changed
 
 - **Impresión/reportes**: encabezados y pies estandarizados en Celdas (vista/ficha), Usuarios (ficha) y Fichas Técnicas Oficiales; timestamp de generación con `America/La_Paz (UTC-4)`, usuario y nota de zona horaria.
@@ -213,7 +215,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.14...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.15...HEAD
+[0.3.15]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.15
 [0.3.14]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.14
 [0.3.13]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.13
 [0.3.12]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.12
