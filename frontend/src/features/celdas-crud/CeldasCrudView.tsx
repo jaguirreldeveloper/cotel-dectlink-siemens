@@ -12,6 +12,7 @@ import {
   ArrowUpDown,
   Users,
   Layers3,
+  Printer,
 } from 'lucide-react';
 import { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import type { Operador } from '@/features/auth/types';
@@ -236,7 +237,17 @@ export function CeldasCrudView({
   const [zonas, setZonas] = useState<ZonaDTO[]>([]);
   const [estadoModalCelda, setEstadoModalCelda] = useState<CeldaCrud | null>(null);
   const [celdaImprimir, setCeldaImprimir] = useState<CeldaCrud | null>(null);
+  const [vistaImprimir, setVistaImprimir] = useState(false);
   const esSuperadmin = operador?.role === 'SUPERADMIN';
+
+  useEffect(() => {
+    const limpiarImpresion = () => {
+      setVistaImprimir(false);
+      setCeldaImprimir(null);
+    };
+    window.addEventListener('afterprint', limpiarImpresion);
+    return () => window.removeEventListener('afterprint', limpiarImpresion);
+  }, []);
 
   // Conteo de abonados por celda
   const abonadosPorCelda = useMemo(() => {
@@ -600,6 +611,24 @@ export function CeldasCrudView({
     );
   };
 
+  const tituloVistaImpresion =
+    modo === 'indicadores' ? 'Indicadores'
+      : modo === 'registros' ? 'Registros'
+        : modo === 'general' ? 'Listado general'
+          : modo === 'tecnica' ? 'Detalle técnico'
+            : 'Celdas RFP';
+
+  const filtrosImpresion = [
+    busqueda.trim() ? `Búsqueda: "${busqueda.trim()}"` : null,
+    filtroMunicipio !== 'todas' ? `Municipio: ${filtroMunicipio}` : null,
+    filtroEstado !== 'todos' ? `Estado: ${ETIQUETA_ESTADO[filtroEstado] ?? filtroEstado}` : null,
+    filtroEnergia !== 'todas' ? `Energía: ${ETIQUETA_ENERGIA[filtroEnergia] ?? filtroEnergia}` : null,
+    filtroCalibracion !== 'todas' ? `Calibración: ${filtroCalibracion === 'calibradas' ? 'Calibradas' : 'Sin calibrar'}` : null,
+    filtroSubcentral !== 'todas' ? `Subcentral: ${filtroSubcentral === 'con' ? 'Con subcentral' : 'Sin subcentral'}` : null,
+    filtroAbonados !== 'todos' ? `Abonados: ${filtroAbonados === 'con' ? 'Con abonados' : 'Sin abonados'}` : null,
+    filtroRegistro !== 'todos' ? `Registro: ${filtroRegistro === 'reales' ? 'Reales' : 'Referencias'}` : null,
+  ].filter(Boolean).join(' · ');
+
   return (
     <>
       <div className='space-y-5 print:hidden'>
@@ -612,6 +641,20 @@ export function CeldasCrudView({
           <Button variant='soft' size='sm' icon={RefreshCw} onClick={loadCeldas} disabled={loading}>
             Recargar
           </Button>
+          {(modo === 'indicadores' || modo === 'registros' || modo === 'general' || modo === 'tecnica') && (
+            <Button
+              variant='soft'
+              size='sm'
+              icon={Printer}
+              onClick={() => {
+                setCeldaImprimir(null);
+                setVistaImprimir(true);
+                setTimeout(() => window.print(), 200);
+              }}
+            >
+              Imprimir
+            </Button>
+          )}
           {escritura && (
             <Button variant='primary' size='sm' icon={Plus} onClick={openCreate}>
               Nueva Celda
@@ -878,7 +921,7 @@ export function CeldasCrudView({
                         puedeBorrar={borrado}
                         onVer={() => setDetalleId(c.id)}
                         onEditar={() => openEdit(c)}
-                        onImprimir={() => { setCeldaImprimir(c); setTimeout(() => window.print(), 200); }}
+                        onImprimir={() => { setVistaImprimir(false); setCeldaImprimir(c); setTimeout(() => window.print(), 200); }}
                         onHistorial={() => setDetalleId(c.id)}
                         onCambiarEstado={() => setEstadoModalCelda(c)}
                         onBaja={() => setEstadoModalCelda(c)}
@@ -1088,6 +1131,7 @@ export function CeldasCrudView({
                       onVer={() => setDetalleId(c.id)}
                       onEditar={() => openEdit(c)}
                       onImprimir={() => {
+                        setVistaImprimir(false);
                         setCeldaImprimir(c);
                         setTimeout(() => window.print(), 200);
                       }}
@@ -1658,6 +1702,127 @@ export function CeldasCrudView({
           setEstadoModalCelda(null);
         }}
       />
+
+      {vistaImprimir && !celdaImprimir && (
+        <section className='hidden print:block bg-white text-slate-900 p-8 max-w-[1100px] mx-auto'>
+          <header className='flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-4 gap-4'>
+            <div>
+              <p className='font-bold text-lg'>COTEL R.L.</p>
+              <p className='text-xs'>Siemens DECTlink · Panel de Celdas RFP</p>
+              <p className='text-sm font-semibold mt-1'>{tituloVistaImpresion}</p>
+            </div>
+            <div className='text-right text-xs text-slate-600'>
+              <p>Fecha: {formatDate(new Date())}</p>
+              <p>Total: {modo === 'indicadores' ? resumen.total : filas.length} registro(s)</p>
+            </div>
+          </header>
+
+          {filtrosImpresion && modo !== 'indicadores' && (
+            <p className='text-[11px] text-slate-600 mb-3'><span className='font-semibold'>Filtros:</span> {filtrosImpresion}</p>
+          )}
+
+          {modo === 'indicadores' && (
+            <div className='space-y-4'>
+              <div className='grid grid-cols-3 gap-3 text-sm'>
+                {[
+                  ['Celdas totales', String(resumen.total)],
+                  ['Canales instalados', String(resumen.canalesInstalados)],
+                  ['Abonados', String(resumen.abonados)],
+                  ['Ocupación media', `${resumen.ocupacionPct}%`],
+                  ['Sin calibrar', String(resumen.sinCalibrar)],
+                  ['Sin subcentral', String(resumen.sinSubcentral)],
+                ].map(([label, value]) => (
+                  <div key={label} className='border border-slate-300 rounded p-2'>
+                    <div className='text-[10px] uppercase tracking-wider text-slate-500'>{label}</div>
+                    <div className='text-lg font-bold font-mono'>{value}</div>
+                  </div>
+                ))}
+              </div>
+              <div className='grid grid-cols-3 gap-3 text-xs'>
+                {([
+                  ['Por municipio', distribucion.municipios],
+                  ['Por estado', distribucion.estados],
+                  ['Por energía', distribucion.energias],
+                ] as const).map(([titulo, items]) => (
+                  <div key={titulo} className='border border-slate-300 rounded p-2'>
+                    <h3 className='font-bold text-[11px] uppercase tracking-wider text-slate-600 mb-2'>{titulo}</h3>
+                    <ul className='space-y-1'>
+                      {items.map(([nombre, total]) => (
+                        <li key={nombre} className='flex justify-between gap-2'><span>{nombre}</span><span className='font-mono font-semibold'>{total}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {modo !== 'indicadores' && modo !== 'lote' && (
+            <table className='w-full text-[10px] border-collapse'>
+              <thead>
+                <tr className='border-b border-slate-400'>
+                  {(vista === 'tecnica'
+                    ? ['#', 'ID', 'Código', 'Nombre', 'Estado', 'Energía', 'Municipio', 'Zona', 'Subcentral', 'Lat', 'Lon', 'Canales', 'Abon.', 'DPI', 'Medidor', 'Res.Ω', 'Rangos']
+                    : ['#', 'ID', 'Código', 'Nombre', 'Subcentral', 'Estado', 'Municipio', 'Capacidad', 'Ocupación', 'Usuarios']
+                  ).map(h => (
+                    <th key={h} className='text-left py-1 pr-2 font-semibold text-slate-700'>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filas.map((c, idx) => {
+                  const count = abonadosPorCelda.get(c.id) ?? 0;
+                  const pct = ocupacionCelda(c, count);
+                  const rangos = (c.rangosNumeracion ?? []).map(r => `${r.desde}-${r.hasta}`).join(' | ') || '—';
+                  const comun = [
+                    String(idx + 1),
+                    String(c.id),
+                    c.codigo ?? '—',
+                    c.nombre,
+                  ];
+                  const celdas = vista === 'tecnica'
+                    ? [
+                        ...comun,
+                        ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
+                        ETIQUETA_ENERGIA[c.estadoEnergia as EstadoEnergia] ?? c.estadoEnergia,
+                        c.municipio ?? '—',
+                        c.zona ?? '—',
+                        c.nombreSubcentral ?? '—',
+                        c.latitud?.toFixed(5) ?? '—',
+                        c.longitud?.toFixed(5) ?? '—',
+                        c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
+                        c.capacidadAbonadosPrevista != null ? String(c.capacidadAbonadosPrevista) : '—',
+                        c.codigoDpi ?? '—',
+                        c.numeroMedidor ?? '—',
+                        c.resistenciaTierraOhm != null ? String(c.resistenciaTierraOhm) : '—',
+                        rangos,
+                      ]
+                    : [
+                        ...comun,
+                        c.nombreSubcentral ?? '—',
+                        ETIQUETA_ESTADO[c.estado as EstadoCelda] ?? c.estado,
+                        c.municipio ?? '—',
+                        c.capacidadCanales != null ? String(c.capacidadCanales) : '—',
+                        pct != null ? `${count}/${c.capacidadCanales} (${pct}%)` : '—',
+                        String(count),
+                      ];
+                  return (
+                    <tr key={c.id} className='border-b border-slate-200 align-top'>
+                      {celdas.map((val, i) => (
+                        <td key={i} className='py-1 pr-2'>{val}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+
+          <footer className='mt-6 border-t border-slate-300 pt-2 text-[10px] text-slate-500'>
+            Documento generado por COTEL DECTlink · Uso interno · {operador?.email ?? '—'} · {APP_TIME_ZONE_NOTE}
+          </footer>
+        </section>
+      )}
 
       {celdaImprimir && (
         <section className='hidden print:block bg-white text-slate-900 p-10 max-w-3xl mx-auto'>
