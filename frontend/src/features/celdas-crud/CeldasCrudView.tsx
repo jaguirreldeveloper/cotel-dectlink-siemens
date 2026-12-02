@@ -1306,6 +1306,7 @@ export function CeldasCrudView({
                             {ACCION_LABEL[e.accion] ?? e.accion}
                           </span>
                           <span className='text-slate-500 font-mono text-[10px]'>
+                            <span className='text-slate-600 font-sans'>Fecha:</span>{' '}
                             {fechaLegible(e.createdAt)}
                           </span>
                         </div>
