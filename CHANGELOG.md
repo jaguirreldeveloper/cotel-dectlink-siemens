@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.3.16] - 2026-12-02
+
 ### Changed
 
 - **Impresión/pie de página**: se simplifica el pie de reportes para evitar redundancia con el encabezado; ahora muestra `COTEL DECTlink · Uso interno · Generado por {usuario}` (el timestamp UTC-4 ya figura en el encabezado).
@@ -219,7 +221,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.15...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.16...HEAD
+[0.3.16]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.16
 [0.3.15]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.15
 [0.3.14]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.14
 [0.3.13]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.13

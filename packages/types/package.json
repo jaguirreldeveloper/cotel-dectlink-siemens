@@ -1,6 +1,6 @@
 {
   "name": "@cotel/types",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "private": true,
   "description": "Shared TypeScript types for COTEL DECTlink - generated from OpenAPI",
   "main": "dist/index.js",
