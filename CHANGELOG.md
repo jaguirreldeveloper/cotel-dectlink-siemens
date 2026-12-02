@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Impresión**: se oculta el shell de la app (header/sidebar/footer/modales) y se normaliza el layout en `@media print` para evitar solapamiento del encabezado de navegación sobre reportes/fichas; aplica a todas las impresiones (Celdas, Usuarios, Fichas Técnicas Oficiales).
+
 ## [0.3.12] - 2026-12-02
 
 ### Added
