@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Impresión/reportes**: se compacta el encabezado repetido y se ajusta `@page` margin-top (32mm→26mm) para evitar que el contenido del reporte baje en exceso; reduce riesgo de solapamiento con filas en páginas siguientes.
+
 ## [0.3.17] - 2026-12-02
 
 ### Changed
