@@ -78,10 +78,12 @@ class CellsAdminTest extends TestCase
         $this->assertCount(1, $response->json());
         $entrada = $response->json()[0];
         $this->assertSame([
-            'id', 'accion', 'operador', 'payload', 'createdAt',
+            'id', 'accion', 'operador', 'operadorNombre', 'operadorEmail', 'payload', 'createdAt',
         ], array_keys($entrada));
         $this->assertSame('MODIFICAR', $entrada['accion']);
-        $this->assertSame($super->email, $entrada['operador']);
+        $this->assertSame($super->nombre, $entrada['operadorNombre']);
+        $this->assertSame($super->email, $entrada['operadorEmail']);
+        $this->assertSame($super->nombre ?? $super->email, $entrada['operador']);
         $this->assertSame('CELDA RFP RENOMBRADA', $entrada['payload']['despues']['nombre']);
     }
 

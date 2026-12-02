@@ -9,6 +9,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Changed
 
 - **Fechas y auditoría**: timestamps de historial/registros incluyen día de semana corto en Bolivia (`mié, 11 nov 2026, 11:30 (UTC-4)`); `APP_TIME_ZONE_NOTE` y pruebas actualizadas.
+- **Historial de cambios de celdas**: muestra nombre del operador como dato principal y correo como secundario muted; backend bitácora expone `operadorNombre`/`operadorEmail` y mantiene `operador` por compatibilidad.
 
 ## [0.3.10] - 2026-12-01
 

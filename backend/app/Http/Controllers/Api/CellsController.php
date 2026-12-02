@@ -258,10 +258,15 @@ class CellsController extends Controller
                     $payload = json_decode($payload, true);
                 }
 
+                $operadorNombre = $row->operador_nombre ?? null;
+                $operadorEmail = $row->operador_email ?? null;
+
                 return [
                     'id' => (int) $row->id,
                     'accion' => $row->accion,
-                    'operador' => $row->operador_email ?? $row->operador_nombre ?? null,
+                    'operador' => $operadorNombre ?? $operadorEmail ?? null,
+                    'operadorNombre' => $operadorNombre,
+                    'operadorEmail' => $operadorEmail,
                     'payload' => $payload ?? null,
                     'createdAt' => CarbonImmutable::parse($row->created_at)->toIso8601String(),
                 ];
