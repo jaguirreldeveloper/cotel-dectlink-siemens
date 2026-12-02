@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Impresión/reportes**: encabezados y pies se repiten en todas las páginas mediante contenedores fijos de impresión (`print-run-header/footer`) con margen `@page` reservado; paginación `Página X de Y` se mantiene en margen inferior.
+
 ## [0.3.16] - 2026-12-02
 
 ### Changed

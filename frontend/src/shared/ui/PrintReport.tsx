@@ -16,7 +16,7 @@ export function PrintReportHeader({
   rightMeta = [],
 }: PrintReportHeaderProps) {
   return (
-    <header className='flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-4 gap-4 print-avoid-break'>
+    <header className='print-run-header hidden print:flex items-start justify-between gap-4 bg-white'>
       <div>
         <p className='font-bold text-lg text-slate-900'>COTEL R.L.</p>
         <p className='text-xs text-slate-600'>{system}</p>
@@ -35,13 +35,37 @@ export function PrintReportHeader({
   );
 }
 
+interface PrintReportRunningHeaderProps {
+  system: string;
+  title: string;
+  generatedAt?: Date;
+}
+
+export function PrintReportRunningHeader({
+  system,
+  title,
+  generatedAt = new Date(),
+}: PrintReportRunningHeaderProps) {
+  return (
+    <div className='print-run-header hidden print:flex items-start justify-between gap-4 bg-white'>
+      <div>
+        <p className='font-bold text-sm text-slate-900'>COTEL R.L.</p>
+        <p className='text-[10px] text-slate-600'>{system} · {title}</p>
+      </div>
+      <div className='text-right text-[10px] text-slate-600 shrink-0'>
+        <p><span className='font-semibold'>Generado:</span> {formatDateTime(generatedAt)}</p>
+      </div>
+    </div>
+  );
+}
+
 interface PrintReportFooterProps {
   user?: string | null;
 }
 
 export function PrintReportFooter({ user }: PrintReportFooterProps) {
   return (
-    <footer className='mt-6 border-t border-slate-300 pt-2 text-[10px] text-slate-500 print-avoid-break'>
+    <footer className='print-run-footer hidden print:block text-[10px] text-slate-500 bg-white'>
       COTEL DECTlink · Uso interno · Generado por {user ?? '—'}
     </footer>
   );
