@@ -27,10 +27,10 @@ export interface CambioDetalle {
 
 /** Etiqueta de la acción de bitácora para mostrar en la UI. */
 export const ACCION_LABEL: Record<string, string> = {
-  CREAR: 'Creación',
-  MODIFICAR: 'Modificación',
-  DESACTIVAR: 'Desactivación',
-  ELIMINAR: 'Eliminación',
+  CREAR: 'Creación de registro',
+  MODIFICAR: 'Modificación de registro',
+  DESACTIVAR: 'Desactivación de registro',
+  ELIMINAR: 'Eliminación de registro',
 };
 
 const CAMPOS_FECHA = new Set(['created_at', 'updated_at', 'fecha_estado']);
