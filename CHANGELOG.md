@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Impresión/tablas**: agrega barra fija de encabezados de columna en el margen de impresión (`print-run-table-head`) para Celdas y reporte ATT consolidado, evitando que queden ocultos por el header repetido; ajusta `@page` margin-top a 32mm.
+
 ## [0.3.19] - 2026-12-02
 
 ### Fixed
