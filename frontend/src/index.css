@@ -856,7 +856,7 @@ body {
 
 @media print {
   @page {
-    margin: 32mm 12mm 22mm 12mm;
+    margin: 26mm 12mm 20mm 12mm;
 
     @bottom-right {
       content: "Página " counter(page) " de " counter(pages);
@@ -897,13 +897,13 @@ body {
 
   .print-run-header {
     top: 0;
-    padding: 10mm 12mm 3mm 12mm;
+    padding: 6mm 12mm 2mm 12mm;
     border-bottom: 1px solid #cbd5e1;
   }
 
   .print-run-footer {
     bottom: 0;
-    padding: 2mm 45mm 8mm 12mm;
+    padding: 2mm 45mm 7mm 12mm;
     border-top: 1px solid #cbd5e1;
   }
 
