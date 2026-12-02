@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tests/datetime**: alinea expectativas de `formatDateTime` con el formato institucional que incluye día de semana corto (`mar, 10 nov 2026, ...`).
+
 ## [0.3.13] - 2026-12-02
 
 ### Fixed

@@ -26,12 +26,12 @@ describe('fechas institucionales (Bolivia / America/La_Paz)', () => {
   });
 
   it('considera que un instante puede cambiar de día al convertir a Bolivia', () => {
-    expect(formatDateTime('2026-11-11T02:30:00.000Z')).toBe('10 nov 2026, 22:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11T02:30:00.000Z')).toBe('mar, 10 nov 2026, 22:30 (UTC-4)');
   });
 
   it('usa hora 24 y no depende de `timeZone` local', () => {
     expect(formatDateTime('2026-11-11T15:30:00.000Z')).toContain('11:30');
-    expect(formatDateTime('2026-11-11T03:30:00.000Z')).toBe('10 nov 2026, 23:30 (UTC-4)');
+    expect(formatDateTime('2026-11-11T03:30:00.000Z')).toBe('mar, 10 nov 2026, 23:30 (UTC-4)');
   });
 
   it('formatea solo fecha con la misma zona horaria', () => {
