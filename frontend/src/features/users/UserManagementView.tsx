@@ -30,7 +30,8 @@ import { Select } from '@/shared/ui/Select';
 import { Modal } from '@/shared/ui/Modal';
 import { TablePagination } from '@/shared/ui/TablePagination';
 import { pageRange } from '@/shared/utils/pagination';
-import { formatDate, formatDateTime } from '@/shared/utils/datetime';
+import { formatDateTime } from '@/shared/utils/datetime';
+import { PrintReportFooter, PrintReportHeader } from '@/shared/ui/PrintReport';
 import {
   OperadorUser,
   CreateOperadorInput,
@@ -811,17 +812,12 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
       {/* Ficha imprimible (solo aparece en print) */}
       {operadorImprimir && (
         <section className='hidden print:block bg-white text-slate-900 p-10 max-w-3xl mx-auto'>
-          <header className='flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-6'>
-            <div>
-              <p className='font-bold text-lg'>COTEL R.L.</p>
-              <p className='text-xs'>Siemens DECTlink · Gestión de Planta Externa</p>
-            </div>
-            <p className='text-xs'>Ficha de operador · {formatDate(new Date())}</p>
-          </header>
-          <h1 className='text-xl font-bold mb-4'>
-            {operadorImprimir.nombre || 'Sin nombre registrado'}
-          </h1>
-          <dl className='grid grid-cols-2 gap-3 text-sm border border-slate-300 rounded p-4'>
+          <PrintReportHeader
+            system='Siemens DECTlink · Gestión de Planta Externa'
+            title={`Ficha de operador: ${operadorImprimir.nombre || 'Sin nombre registrado'}`}
+            rightMeta={[`ID: ${operadorImprimir.id}`, `Estado: ${operadorImprimir.activo ? 'Activo' : 'Inactivo'}`]}
+          />
+          <dl className='grid grid-cols-2 gap-3 text-sm border border-slate-300 rounded p-4 print-avoid-break'>
             <div><dt className='text-xs text-slate-500'>Correo</dt><dd className='font-mono'>{operadorImprimir.email}</dd></div>
             <div><dt className='text-xs text-slate-500'>Rol</dt><dd>{roleLabel(operadorImprimir.role)}</dd></div>
             <div><dt className='text-xs text-slate-500'>Nivel</dt><dd>{ROLE_META[operadorImprimir.role].nivel}</dd></div>
@@ -832,12 +828,10 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
           <h2 className='text-sm font-bold mt-6 mb-2'>Permisos del rol</h2>
           <ul className='grid grid-cols-2 gap-1 text-xs'>
             {permisosImpresion.map(clave => (
-              <li key={clave} className='border border-slate-300 rounded px-2 py-1 font-mono'>{clave}</li>
+              <li key={clave} className='border border-slate-300 rounded px-2 py-1 font-mono print-avoid-break'>{clave}</li>
             ))}
           </ul>
-          <footer className='mt-8 border-t border-slate-300 pt-3 text-[10px] text-slate-500'>
-            Documento generado por el sistema COTEL DECTlink · Uso interno · {currentOperador?.email}
-          </footer>
+          <PrintReportFooter user={currentOperador?.email} />
         </section>
       )}
     </>

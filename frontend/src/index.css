@@ -856,7 +856,13 @@ body {
 
 @media print {
   @page {
-    margin: 12mm;
+    margin: 12mm 12mm 16mm 12mm;
+
+    @bottom-right {
+      content: "Página " counter(page) " de " counter(pages);
+      font-size: 9px;
+      color: #475569;
+    }
   }
 
   html,
@@ -877,6 +883,24 @@ body {
   .sticky,
   .fixed {
     position: static !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break-before {
+    break-before: page;
+    page-break-before: always;
   }
 }
 
