@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Fechas y auditoría**: timestamps de historial/registros incluyen día de semana corto en Bolivia (`mié, 11 nov 2026, 11:30 (UTC-4)`); `APP_TIME_ZONE_NOTE` y pruebas actualizadas.
+
 ## [0.3.10] - 2026-12-01
 
 ### Changed

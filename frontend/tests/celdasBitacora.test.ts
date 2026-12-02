@@ -59,7 +59,7 @@ describe('cambiosDeEntrada', () => {
 
 describe('fechaLegible', () => {
   it('formatea un ISO válido en Bolivia (America/La_Paz, UTC-4)', () => {
-    expect(fechaLegible('2026-11-11T15:30:00.000Z')).toBe('11 nov 2026, 11:30 (UTC-4)');
+    expect(fechaLegible('2026-11-11T15:30:00.000Z')).toBe('mié, 11 nov 2026, 11:30 (UTC-4)');
   });
 
   it('devuelve el valor original si no es una fecha parseable', () => {
@@ -78,8 +78,8 @@ describe('cambiosDeEntrada con campos temporales', () => {
     });
     expect(cambios).toEqual([{
       campo: 'Última modificación',
-      antes: '11 nov 2026, 11:30 (UTC-4)',
-      despues: '11 nov 2026, 11:31 (UTC-4)',
+      antes: 'mié, 11 nov 2026, 11:30 (UTC-4)',
+      despues: 'mié, 11 nov 2026, 11:31 (UTC-4)',
     }]);
   });
 });
