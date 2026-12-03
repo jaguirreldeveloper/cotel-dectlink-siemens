@@ -13,7 +13,7 @@
 | **TypeScript** | ✅ **EXITOSO** | 0 errores (frontend, scripts y types) |
 | **PHPStan / ESLint** | ✅ **EXITOSO** | PHPStan nivel 5: 0 errores · ESLint: 0 errors |
 
-> Última verificación completa: **2026-12-02** (`pnpm run typecheck` + `lint` + `build` + `pnpm --filter frontend test` + `test:e2e`, release **v0.3.21**).
+> Última verificación completa: **2026-12-03** (`pnpm run typecheck` + `lint` + `build` + `pnpm --filter frontend test` + `test:e2e`, release **v0.4.0**).
 
 ### 🎨 **SISTEMA DE DISEÑO UI/UX PRO MAX IMPLEMENTADO**
 
