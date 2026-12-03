@@ -6,6 +6,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
 ### Added
 
 - **Reportes**: nuevo módulo `Reportes` (grupo propio en menú) con permiso `reports.view` (SUPERADMIN, ADMIN, GERENTE_AREA), catálogo MVP (Celdas RFP filtrado, Abonados filtrado, Auditoría), vista previa e impresión/PDF reutilizando `PrintReport` y formato Bolivia UTC-4.
@@ -255,7 +257,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Menú de acciones de usuarios y celdas renderizado en portal: evita recortes en la última fila y scroll espurio.
 - Regresión que ocultaba «Carga de Padrón» a ADMIN: nuevo permiso `padron.view`.
 
-[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.3.21...HEAD
+[Unreleased]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.4.0
 [0.3.21]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.21
 [0.3.20]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.20
 [0.3.19]: https://github.com/jaguirreldeveloper/cotel-dectlink-siemens/releases/tag/v0.3.19
