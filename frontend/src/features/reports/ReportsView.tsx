@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, FileBarChart2, Printer, RefreshCw } from 'lucide-react';
 import type { Operador } from '@/features/auth/types';
 import type { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
-import { PrintReportFooter, PrintReportHeader, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
+import { PrintReportFooter, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
 import { formatAuditDateTime, formatDateTime } from '@/shared/utils/datetime';
 import { apiFetch } from '@/shared/utils/apiFetch';
 import { fetchAuditLogsForReport, fetchCellsForReport, type CellReportRow } from './api';
@@ -306,14 +306,13 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
       </section>
 
       {/* Print-only report */}
-      <section className='hidden print:block bg-white text-slate-900 p-0'>
+      <section className='hidden print:block bg-white text-slate-900 p-0 print-landscape'>
         <PrintReportRunningHeader system='Siemens DECTlink · Centro de Reportes' title={tituloReporte} />
-        <PrintReportHeader
-          system='Siemens DECTlink · Centro de Reportes'
-          title={tituloReporte}
-          meta={[`Filtros: ${filtrosResumen}`, `Total: ${totalFilas} registro(s)`]}
-          rightMeta={printStamp ? [`Impreso: ${printStamp}`] : []}
-        />
+        <div className='hidden print:block mb-3 pb-2 border-b border-slate-300'>
+          <p className='text-sm font-semibold text-slate-900'>{tituloReporte}</p>
+          <p className='text-[10px] text-slate-600 mt-0.5'>Filtros: {filtrosResumen}</p>
+          <p className='text-[10px] text-slate-600'>Total: {totalFilas} registro(s){printStamp ? ` · Impreso: ${printStamp}` : ''}</p>
+        </div>
 
         {tipo === 'celdas' && (
           <table className='w-full text-[10px] border-collapse'>
