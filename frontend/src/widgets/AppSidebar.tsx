@@ -20,6 +20,7 @@ import {
   Settings,
   MapPin,
   BarChart2,
+  BarChart3,
   Search,
   Grid3x3,
   Focus,
@@ -111,6 +112,15 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'celdas-general', label: 'Listado general', icon: List, badgeColor: 'bg-emerald-500' },
       { id: 'celdas-tecnica', label: 'Detalle técnico', icon: SlidersHorizontal, badgeColor: 'bg-brand-500' },
       { id: 'celdas-lote', label: 'Generación por lote', icon: Layers3, badgeColor: 'bg-teal-500' },
+    ],
+  },
+  {
+    id: 'reportes',
+    label: 'Reportes',
+    icon: BarChart3,
+    color: 'text-violet-500',
+    tabs: [
+      { id: 'reportes', label: 'Centro de Reportes', icon: FileText, badgeColor: 'bg-violet-500', roles: ['SUPERADMIN', 'ADMIN', 'GERENTE_AREA'] },
     ],
   },
   {

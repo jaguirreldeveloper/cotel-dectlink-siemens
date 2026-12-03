@@ -52,6 +52,7 @@ export const TAB_PERMISOS: Partial<Record<AppTabId, string>> = {
   'celdas-general': 'cells.view',
   'celdas-tecnica': 'cells.view',
   'celdas-lote': 'cells.create',
+  reportes: 'reports.view',
   qa: 'database.sql_console',
 };
 

@@ -34,6 +34,7 @@ export type AppTabId =
   | 'celdas-general'
   | 'celdas-tecnica'
   | 'celdas-lote'
+  | 'reportes'
   | 'qa';
 
 // Mapeo de rutas a AppTabId
@@ -64,6 +65,7 @@ const TAB_TO_ROUTE: Record<AppTabId, string> = {
   'celdas-general': '/celdas/general',
   'celdas-tecnica': '/celdas/tecnica',
   'celdas-lote': '/celdas/lote',
+  'reportes': '/reportes',
   'qa': '/qa',
 };
 
@@ -97,6 +99,7 @@ const ROUTE_TO_TAB: Record<string, AppTabId> = {
   '/celdas/general': 'celdas-general',
   '/celdas/tecnica': 'celdas-tecnica',
   '/celdas/lote': 'celdas-lote',
+  '/reportes': 'reportes',
   '/qa': 'qa',
 };
 
@@ -144,6 +147,7 @@ export const router = createBrowserRouter([
       { path: 'celdas/general', element: null },
       { path: 'celdas/tecnica', element: null },
       { path: 'celdas/lote', element: null },
+      { path: 'reportes', element: null },
       { path: 'qa', element: null },
     ],
   },

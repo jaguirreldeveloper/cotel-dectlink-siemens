@@ -6,6 +6,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+
+- **Reportes**: nuevo módulo `Reportes` (grupo propio en menú) con permiso `reports.view` (SUPERADMIN, ADMIN, GERENTE_AREA), catálogo MVP (Celdas RFP filtrado, Abonados filtrado, Auditoría), vista previa e impresión/PDF reutilizando `PrintReport` y formato Bolivia UTC-4.
+
 ## [0.3.21] - 2026-12-02
 
 ### Fixed
