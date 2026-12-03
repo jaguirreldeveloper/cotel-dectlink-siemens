@@ -72,6 +72,7 @@ Route::middleware('operator')->group(function (): void {
     Route::get('georreferenciacion/status', [GeorreferenciacionController::class, 'status']);
     Route::get('cells/{id}/bitacora', [CellsController::class, 'bitacora']);
     Route::get('cells/{id}/historial-estados', [CellsController::class, 'historialEstados']);
+    Route::get('cells/{id}/pdf', [CellsController::class, 'pdfFicha'])->middleware('permission:cells.view');
 
     // Órdenes de trabajo, cuadrillas y materiales
     Route::get('work-orders', [WorkOrdersController::class, 'index']);

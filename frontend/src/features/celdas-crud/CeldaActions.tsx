@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardList, Eye, MoreHorizontal, Pencil, Power, Printer, Trash2 } from 'lucide-react';
+import { ClipboardList, Eye, FileDown, MoreHorizontal, Pencil, Power, Printer, Trash2 } from 'lucide-react';
 import type { CeldaCrud } from './types';
 
 interface CeldaActionsProps {
@@ -10,6 +10,7 @@ interface CeldaActionsProps {
   onVer: () => void;
   onEditar: () => void;
   onImprimir: () => void;
+  onPdf: () => void;
   onHistorial: () => void;
   onCambiarEstado: () => void;
   onBaja: () => void;
@@ -30,6 +31,7 @@ export function CeldaActions({
   onVer,
   onEditar,
   onImprimir,
+  onPdf,
   onHistorial,
   onCambiarEstado,
   onBaja,
@@ -121,6 +123,9 @@ export function CeldaActions({
       </button>
       <button type='button' onClick={onImprimir} title='Imprimir ficha de la celda' aria-label={`Imprimir celda ${celda.nombre}`} className={boton}>
         <Printer className='w-3.5 h-3.5' />
+      </button>
+      <button type='button' onClick={onPdf} title='Descargar ficha PDF' aria-label={`Descargar PDF de celda ${celda.nombre}`} className={boton}>
+        <FileDown className='w-3.5 h-3.5' />
       </button>
       <button
         ref={disparador}
