@@ -208,6 +208,12 @@ return [
                     'detalle' => 'Historial de cambios de estado, GPS, celdas y operadores.',
                     'roles' => [Operador::ROLE_SUPERADMIN, Operador::ROLE_ADMIN, Operador::ROLE_SUPERVISOR, Operador::ROLE_AUDITOR],
                 ],
+                [
+                    'clave' => 'reports.view',
+                    'descripcion' => 'Acceso al módulo de reportes',
+                    'detalle' => 'Vista previa e impresión de reportes predefinidos (Celdas, Abonados, Auditoría).',
+                    'roles' => [Operador::ROLE_SUPERADMIN, Operador::ROLE_ADMIN, Operador::ROLE_GERENTE_AREA],
+                ],
             ],
         ],
         [

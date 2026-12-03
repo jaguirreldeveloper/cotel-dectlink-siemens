@@ -39,6 +39,7 @@ import { PadronCargasView } from '@/features/padron-cargas';
 import { CellUsersView } from '@/features/cell-users';
 import { CellDetailView } from '@/features/cell-detail';
 import { CeldasCrudView } from '@/features/celdas-crud';
+import { ReportsView } from '@/features/reports';
 import { ExecutiveReport } from '@/widgets/ExecutiveReport';
 import { VisualCharts } from '@/widgets/VisualCharts';
 import { buildSubscribersCsv, subscribersCsvFilename } from '@/entities/subscriber/exportCsv';
@@ -291,6 +292,8 @@ export default function App() {
             onGoToTab={tab => setActiveTab(tab as AppTabId)}
           />
         );
+      case 'reportes':
+        return <ReportsView operador={auth.operador} records={data.records} />;
       case 'qa':
         return <QaView />;
       default:
