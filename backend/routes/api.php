@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccessRequestController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\ArmariosController;
 use App\Http\Controllers\Api\AuthController;
@@ -38,6 +39,9 @@ use Illuminate\Support\Facades\Route;
 // Autenticación de Operadores
 // Rate limiting: login (6/min), logout (10/min)
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+Route::post('auth/access-requests', [AccessRequestController::class, 'store'])->middleware('throttle:5,1');
 Route::get('auth/me', [AuthController::class, 'me']);
 Route::post('auth/logout', [AuthController::class, 'logout'])->middleware('throttle:auth');
 
@@ -62,6 +66,8 @@ Route::middleware('operator')->group(function (): void {
     // Gestión de Operadores y Matriz de Roles (lectura)
     Route::get('operadores/permissions', [OperadoresController::class, 'permissions']);
     Route::get('operadores', [OperadoresController::class, 'index']);
+    Route::get('access-requests', [AccessRequestController::class, 'index'])->middleware('permission:users.manage');
+    Route::patch('access-requests/{solicitud}', [AccessRequestController::class, 'update'])->middleware('permission:users.manage');
 
     // Padrón y celdas
     Route::get('subscribers', [SubscribersController::class, 'index']);
