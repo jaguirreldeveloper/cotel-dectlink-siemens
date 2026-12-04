@@ -115,37 +115,57 @@ if (sentryEnabled && sentryDsn) {
 // Service Worker Registration (PWA)
 // =============================================================================
 
-// Registrar Service Worker solo en producción
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then((registration) => {
-        console.log('[SW] ServiceWorker registration successful:', registration.scope);
-      })
-      .catch((error) => {
-        console.error('[SW] ServiceWorker registration failed:', error);
-      });
-  });
-}
-
-// Escuchar mensajes del Service Worker (para sincronización)
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data?.type === 'ONLINE') {
-      // Conexión recuperada - recargar datos
-      window.dispatchEvent(new CustomEvent('cotel-online'));
-    }
-    
-    if (event.data?.type === 'OFFLINE') {
-      // Conexión perdida - mostrar modo offline
-      window.dispatchEvent(new CustomEvent('cotel-offline'));
-    }
-    
-    if (event.data?.type === 'SYNC_REQUESTED') {
-      // Sincronización solicitada
-      window.dispatchEvent(new CustomEvent('cotel-sync-requested'));
-    }
-  });
+  if (import.meta.env.PROD) {
+    // Registrar Service Worker solo en producción
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((registration) => {
+          console.log('[SW] ServiceWorker registration successful:', registration.scope);
+        })
+        .catch((error) => {
+          console.error('[SW] ServiceWorker registration failed:', error);
+        });
+    });
+
+    // Escuchar mensajes del Service Worker (para sincronización)
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data?.type === 'ONLINE') {
+        window.dispatchEvent(new CustomEvent('cotel-online'));
+      }
+
+      if (event.data?.type === 'OFFLINE') {
+        window.dispatchEvent(new CustomEvent('cotel-offline'));
+      }
+
+      if (event.data?.type === 'SYNC_REQUESTED') {
+        window.dispatchEvent(new CustomEvent('cotel-sync-requested'));
+      }
+    });
+  } else {
+    // En desarrollo: desregistrar SW y limpiar caches para que HMR/cambios se vean siempre.
+    void (async () => {
+      try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+
+        if ('caches' in window) {
+          const cacheNames = await caches.keys();
+          await Promise.all(
+            cacheNames
+              .filter((name) => name.startsWith('cotel-'))
+              .map((name) => caches.delete(name)),
+          );
+        }
+
+        if (registrations.length > 0) {
+          console.info('[SW] Service Workers de COTEL desregistrados en desarrollo.');
+        }
+      } catch (error) {
+        console.warn('[SW] No se pudo limpiar Service Worker/caches en desarrollo:', error);
+      }
+    })();
+  }
 }
 

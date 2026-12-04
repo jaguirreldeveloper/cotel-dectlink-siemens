@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Printer, FileBarChart2, RefreshCw } from 'lucide-react';
+import { Download, FileBarChart2, Printer, RefreshCw } from 'lucide-react';
 import type { Operador } from '@/features/auth/types';
 import type { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
-import { PrintReportFooter, PrintReportHeader, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
+import { PrintReportFooter, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
 import { formatAuditDateTime, formatDateTime } from '@/shared/utils/datetime';
+import { apiFetch } from '@/shared/utils/apiFetch';
 import { fetchAuditLogsForReport, fetchCellsForReport, type CellReportRow } from './api';
 import type { AuditLogRow, ReportType } from './types';
 
@@ -143,6 +144,43 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
     setTimeout(() => window.print(), 150);
   };
 
+  const descargarPdf = async () => {
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (tipo === 'celdas') {
+        if (cEstado) params.set('estado', cEstado);
+        if (cEnergia) params.set('energia', cEnergia);
+        if (cMunicipio) params.set('municipio', cMunicipio);
+        if (cBusqueda.trim()) params.set('busqueda', cBusqueda.trim());
+        params.set('vista', vistaCeldas);
+      } else if (tipo === 'abonados') {
+        if (aZona) params.set('zona', aZona);
+        if (aCelda) params.set('celda', aCelda);
+        if (aEstado) params.set('estado', aEstado);
+        if (aBusqueda.trim()) params.set('busqueda', aBusqueda.trim());
+      } else {
+        if (auDesde) params.set('desde', auDesde);
+        if (auHasta) params.set('hasta', auHasta);
+        if (auTecnico.trim()) params.set('tecnico', auTecnico.trim());
+        if (auBusqueda.trim()) params.set('busqueda', auBusqueda.trim());
+      }
+      const qs = params.toString();
+      const res = await apiFetch(`/api/reports/${tipo}/pdf${qs ? `?${qs}` : ''}`);
+      if (!res.ok) {
+        let msg = 'No se pudo generar el PDF del reporte.';
+        try { const j = await res.json(); msg = j?.message || j?.error || msg; } catch { /* ignore */ }
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al generar PDF');
+    }
+  };
+
   const tituloReporte = REPORTES.find(r => r.id === tipo)?.label ?? 'Reporte';
   const filtrosResumen = tipo === 'celdas'
     ? [cEstado && `Estado: ${ETIQUETA_ESTADO[cEstado] ?? cEstado}`, cEnergia && `Energía: ${ETIQUETA_ENERGIA[cEnergia] ?? cEnergia}`, cMunicipio && `Municipio: ${cMunicipio}`, cBusqueda && `Búsqueda: ${cBusqueda}`, `Vista: ${vistaCeldas}`].filter(Boolean).join(' · ') || 'Sin filtros'
@@ -162,7 +200,8 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
           </div>
           <div className='flex gap-2'>
             <button type='button' onClick={() => void cargar(tipo)} className='inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm hover:bg-slate-50 dark:hover:bg-slate-800'><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />Actualizar</button>
-            <button type='button' onClick={imprimir} className='inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-600 text-white text-sm hover:bg-violet-700'><Printer className='w-4 h-4' />Imprimir / PDF</button>
+            <button type='button' onClick={imprimir} className='inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-sm hover:bg-slate-50 dark:hover:bg-slate-800'><Printer className='w-4 h-4' />Imprimir</button>
+            <button type='button' onClick={() => void descargarPdf()} className='inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-600 text-white text-sm hover:bg-violet-700'><Download className='w-4 h-4' />Descargar PDF</button>
           </div>
         </div>
 
@@ -267,14 +306,13 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
       </section>
 
       {/* Print-only report */}
-      <section className='hidden print:block bg-white text-slate-900 p-0'>
+      <section className='hidden print:block bg-white text-slate-900 p-0 print-landscape'>
         <PrintReportRunningHeader system='Siemens DECTlink · Centro de Reportes' title={tituloReporte} />
-        <PrintReportHeader
-          system='Siemens DECTlink · Centro de Reportes'
-          title={tituloReporte}
-          meta={[`Filtros: ${filtrosResumen}`, `Total: ${totalFilas} registro(s)`]}
-          rightMeta={printStamp ? [`Impreso: ${printStamp}`] : []}
-        />
+        <div className='hidden print:block mb-3 pb-2 border-b border-slate-300'>
+          <p className='text-sm font-semibold text-slate-900'>{tituloReporte}</p>
+          <p className='text-[10px] text-slate-600 mt-0.5'>Filtros: {filtrosResumen}</p>
+          <p className='text-[10px] text-slate-600'>Total: {totalFilas} registro(s){printStamp ? ` · Impreso: ${printStamp}` : ''}</p>
+        </div>
 
         {tipo === 'celdas' && (
           <table className='w-full text-[10px] border-collapse'>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cell;
 use App\Models\Zone;
+use App\Services\Pdf\CotelPdfService;
 use App\Support\CeldaBitacora;
 use App\Support\CellBatchGenerator;
 use App\Support\CellCatalog;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Estaciones base Siemens DECTlink (paridad con select().from(celdas) de Drizzle):
@@ -87,6 +89,97 @@ class CellsController extends Controller
         }
 
         return response()->json(array_reverse($historial));
+    }
+
+    /**
+     * GET /api/cells/{id}/pdf — ficha técnica RFP en PDF (institucional).
+     */
+    public function pdfFicha(Request $request, int $id, CotelPdfService $pdfService): Response
+    {
+        $row = DB::selectOne('
+            SELECT c.*, s.nombre AS subcentral_nombre, z.nombre AS zona_nombre,
+                   (SELECT COUNT(*) FROM abonados_lineas al WHERE al.id_celda = c.id) AS usuarios_actuales
+            FROM celdas c
+            LEFT JOIN subcentrales s ON s.id = c.id_subcentral
+            LEFT JOIN zonas z ON z.id = c.zona_id
+            WHERE c.id = ?
+            LIMIT 1
+        ', [$id]);
+
+        if ($row === null) {
+            abort(404, 'Celda no encontrada.');
+        }
+
+        $cell = [
+            'id' => (int) $row->id,
+            'codigo' => $row->codigo,
+            'nombre' => $row->nombre,
+            'tecnologia' => $row->tecnologia,
+            'descripcion' => $row->descripcion,
+            'rfpModelo' => $row->rfp_modelo,
+            'bandaFrecuencia' => $row->banda_frecuencia,
+            'capacidadCanales' => $row->capacidad_canales !== null ? (int) $row->capacidad_canales : null,
+            'radioCoberturaKm' => $row->radio_cobertura_km !== null ? (float) $row->radio_cobertura_km : null,
+            'latitud' => $row->latitud !== null ? (float) $row->latitud : null,
+            'longitud' => $row->longitud !== null ? (float) $row->longitud : null,
+            'idSubcentral' => $row->id_subcentral !== null ? (int) $row->id_subcentral : null,
+            'nombreSubcentral' => $row->subcentral_nombre ?? null,
+            'departamento' => $row->departamento,
+            'municipio' => $row->municipio,
+            'zonaId' => $row->zona_id !== null ? (int) $row->zona_id : null,
+            'zona' => $row->zona_nombre ?? null,
+            'direccion' => $row->direccion,
+            'capacidadAbonadosPrevista' => $row->capacidad_abonados_prevista !== null ? (int) $row->capacidad_abonados_prevista : null,
+            'usuariosActuales' => (int) $row->usuarios_actuales,
+            'estado' => $row->estado,
+            'estadoEnergia' => $row->estado_energia,
+            'numeroCelda' => $row->numero_celda !== null ? (int) $row->numero_celda : null,
+            'fechaEstado' => $row->fecha_estado !== null ? CarbonImmutable::parse($row->fecha_estado)->toIso8601String() : null,
+            'motivoEstado' => $row->motivo_estado,
+            'codigoDpi' => $row->codigo_dpi,
+            'numeroMedidor' => $row->numero_medidor,
+            'resistenciaTierraOhm' => $row->resistencia_tierra_ohm !== null ? (float) $row->resistencia_tierra_ohm : null,
+            'rangosNumeracion' => is_string($row->rangos_numeracion)
+                ? (json_decode($row->rangos_numeracion, true) ?: [])
+                : ($row->rangos_numeracion ?? []),
+            'corrienteFlotanteA' => $row->corriente_flotante_a !== null ? (float) $row->corriente_flotante_a : null,
+            'corrienteCargaA' => $row->corriente_carga_a !== null ? (float) $row->corriente_carga_a : null,
+            'observaciones' => $row->observaciones,
+            'activo' => (bool) $row->activo,
+            'createdAt' => CarbonImmutable::parse($row->created_at)->toIso8601String(),
+            'updatedAt' => CarbonImmutable::parse($row->updated_at)->toIso8601String(),
+        ];
+
+        $operador = OperatorToken::resolve($request);
+        $codigo = is_string($cell['codigo']) && trim($cell['codigo']) !== '' ? $cell['codigo'] : 'RFP-'.$cell['id'];
+        $filename = 'COTEL-DECTlink-Ficha-'.$codigo.'.pdf';
+
+        $response = $pdfService->generate([
+            'view' => 'pdf.rfp.cell-sheet',
+            'filename' => $filename,
+            'disposition' => 'inline',
+            'paper' => 'a4',
+            'orientation' => 'portrait',
+            'header' => [
+                'system' => 'COTEL R.L. — Siemens DECTlink',
+                'module' => 'Panel de Celdas RFP',
+                'title' => 'Ficha de celda: '.($cell['nombre'] ?? $codigo),
+                'code' => $codigo,
+                'id' => $cell['id'],
+            ],
+            'meta' => [
+                'generated_by' => $operador?->email,
+                'generated_at' => now()->timezone('America/La_Paz'),
+                'classification' => 'COTEL DECTlink — Uso interno',
+            ],
+            'data' => [
+                'cell' => $cell,
+            ],
+        ]);
+
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 
     /**

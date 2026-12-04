@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AppSidebar, visibleTabIds } from '@/widgets/AppSidebar';
 import { landingTab } from '@/shared/utils/roleDashboards';
 import { PortalMiLineaView } from '@/features/portal/PortalMiLineaView';
@@ -44,7 +44,8 @@ import { ExecutiveReport } from '@/widgets/ExecutiveReport';
 import { VisualCharts } from '@/widgets/VisualCharts';
 import { buildSubscribersCsv, subscribersCsvFilename } from '@/entities/subscriber/exportCsv';
 import { useSubscriberData } from '@/entities/subscriber/hooks/useSubscriberData';
-import { useAuth, BrandedLoginView } from '@/features/auth';
+import { useAuth, AccessView, ResetPasswordView } from '@/features/auth';
+import { LandingView } from '@/features/landing/LandingView';
 import { AppTabId, getTabIdFromPath, getRouteForTab } from '@/routes';
 import { usePersistentState, useClearNavigationState } from '@/shared/hooks/usePersistentState';
 import { Radio } from 'lucide-react';
@@ -175,7 +176,7 @@ export default function App() {
       case 'official-sheets':
         return <OfficialTechnicalSheetsView records={data.records} />;
       case 'database':
-        return <DatabaseExplorerView onOpenSupabaseMigration={() => setIsSupabaseModalOpen(true)} />;
+        return <DatabaseExplorerView operador={auth.operador} onOpenSupabaseMigration={() => setIsSupabaseModalOpen(true)} />;
       case 'map':
         return (
           <GisCoverageMapView
@@ -323,16 +324,42 @@ export default function App() {
     );
   }
 
-  if (!auth.isAuthenticated && !auth.isDemoMode) {
-    return (
-      <ErrorBoundary>
-        <BrandedLoginView
-          onLogin={auth.login}
-          onEnterDemo={auth.enterDemoMode}
-          isLoading={auth.isLoading}
-        />
-      </ErrorBoundary>
-    );
+  const isPublicAccess = location.pathname === '/acceso';
+  const isPublicLanding = location.pathname === '/';
+  const isPublicReset = location.pathname === '/restablecer-clave';
+  const nextPath = new URLSearchParams(location.search).get('next');
+
+  if (auth.isAuthenticated || auth.isDemoMode) {
+    if (isPublicAccess) {
+      const target = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('/acceso')
+        ? nextPath
+        : getRouteForTab(landingTab(auth.operador));
+      return <Navigate to={target} replace />;
+    }
+  } else {
+    if (isPublicReset) {
+      return (
+        <ErrorBoundary>
+          <ResetPasswordView />
+        </ErrorBoundary>
+      );
+    }
+    if (isPublicAccess) {
+      return (
+        <ErrorBoundary>
+          <AccessView onLogin={auth.login} onEnterDemo={auth.enterDemoMode} isLoading={auth.isLoading} />
+        </ErrorBoundary>
+      );
+    }
+    if (isPublicLanding) {
+      return (
+        <ErrorBoundary>
+          <LandingView onEnterDemo={auth.enterDemoMode} />
+        </ErrorBoundary>
+      );
+    }
+    const next = `${location.pathname}${location.search}`;
+    return <Navigate to={`/acceso?next=${encodeURIComponent(next)}`} replace />;
   }
 
   return (
