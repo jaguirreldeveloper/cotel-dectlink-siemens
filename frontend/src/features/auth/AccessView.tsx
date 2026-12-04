@@ -17,6 +17,8 @@ import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { Modal } from '@/shared/ui/Modal';
 
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://127.0.0.1:8010';
+
 interface AccessViewProps {
   onLogin: (email: string, password: string, rememberMe: boolean) => Promise<{ success: boolean; message?: string }>;
   onEnterDemo: () => void;
@@ -44,9 +46,11 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotNotice, setForgotNotice] = useState<string | null>(null);
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
 
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestSent, setRequestSent] = useState<string | null>(null);
+  const [requestSubmitting, setRequestSubmitting] = useState(false);
   const [requestForm, setRequestForm] = useState({
     nombre: '',
     correo: '',
@@ -84,27 +88,49 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   };
 
   const forgotMailto = buildMailto(
-    'Solicitud de restablecimiento de contraseña - COTEL DECTlink',
+    'Solicitud de restablecimiento de contrase?a - COTEL DECTlink',
     [
       'Hola equipo de sistemas,',
       '',
-      'Solicito el restablecimiento de mi contraseña para el sistema COTEL DECTlink / Planta Externa.',
+      'Solicito el restablecimiento de mi contrase?a para el sistema COTEL DECTlink / Planta Externa.',
       '',
       `Correo de la cuenta: ${forgotEmail.trim() || '(completar)'}`,
       `Fecha: ${new Date().toLocaleString('es-BO')}`,
       '',
-      'Entiendo que, por seguridad, el restablecimiento lo realiza un administrador autorizado.',
-      '',
       'Gracias.',
     ].join('\n'),
   );
+
+  const submitForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = forgotEmail.trim();
+    if (!value) {
+      setForgotNotice('Ingresa el correo de tu cuenta.');
+      return;
+    }
+    setForgotSubmitting(true);
+    setForgotNotice(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: value }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      setForgotNotice(data.message || (res.ok ? 'Si el correo est? registrado, recibir?s un enlace para restablecer tu contrase?a.' : 'No se pudo procesar la solicitud.'));
+    } catch {
+      setForgotNotice('No se pudo comunicar con el servidor. Puedes usar la opci?n de correo como alternativa.');
+    } finally {
+      setForgotSubmitting(false);
+    }
+  };
 
   const copyText = async (text: string, onDone: (msg: string) => void) => {
     try {
       await navigator.clipboard.writeText(text);
       onDone('Solicitud copiada al portapapeles.');
     } catch {
-      onDone('No se pudo copiar automáticamente. Usa el botón de correo.');
+      onDone('No se pudo copiar autom?ticamente. Usa el bot?n de correo.');
     }
   };
 
@@ -115,24 +141,46 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
     '',
     `Nombre completo: ${requestForm.nombre || '(completar)'}`,
     `Correo corporativo: ${requestForm.correo || '(completar)'}`,
-    `Área/Departamento: ${requestForm.area || '(completar)'}`,
+    `?rea/Departamento: ${requestForm.area || '(completar)'}`,
     `Rol solicitado: ${requestForm.rol || '(completar)'}`,
     `Motivo: ${requestForm.motivo || '(completar)'}`,
     `Fecha: ${new Date().toLocaleString('es-BO')}`,
-    '',
-    'Declaro que el acceso es para uso interno autorizado.',
   ].join('\n');
 
   const requestMailto = buildMailto('Solicitud de acceso - COTEL DECTlink', requestBody);
 
-  const submitRequest = (e: React.FormEvent) => {
+  const submitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestForm.nombre.trim() || !requestForm.correo.trim() || !requestForm.area.trim() || !requestForm.rol.trim()) {
-      setRequestSent('Completa nombre, correo, área y rol solicitado.');
+      setRequestSent('Completa nombre, correo, ?rea y rol solicitado.');
       return;
     }
-    window.location.href = requestMailto;
-    setRequestSent('Solicitud preparada en tu cliente de correo. Un administrador revisará el acceso.');
+    setRequestSubmitting(true);
+    setRequestSent(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/access-requests`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          nombre: requestForm.nombre.trim(),
+          correo: requestForm.correo.trim(),
+          area: requestForm.area.trim(),
+          rol_solicitado: requestForm.rol,
+          motivo: requestForm.motivo.trim() || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok && res.status !== 202) {
+        setRequestSent(data.message || 'No se pudo enviar la solicitud.');
+        return;
+      }
+      setRequestSent(data.message || 'Solicitud recibida. Un administrador revisar? tu acceso.');
+      setRequestForm({ nombre: '', correo: '', area: '', rol: '', motivo: '' });
+    } catch {
+      setRequestSent('No se pudo comunicar con el servidor. Puedes usar "Preparar correo" como alternativa.');
+    } finally {
+      setRequestSubmitting(false);
+    }
   };
 
   return (
@@ -305,24 +353,21 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
       <Modal
         isOpen={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Restablecer contraseña"
+        title="Restablecer contrase?a"
         panelClassName="max-w-lg p-6"
-        footer={
-          <div className="mt-6 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-            <Button type="button" variant="secondary" onClick={() => void copyText(`Solicitud de restablecimiento de contraseña\nCorreo: ${forgotEmail || '(completar)'}\nFecha: ${new Date().toLocaleString('es-BO')}`, setForgotNotice)}>Copiar solicitud</Button>
-            <a href={forgotMailto} className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-500 transition-colors">Solicitar por correo</a>
-          </div>
-        }
       >
-        <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
-          <p>Por seguridad, la contraseña la restablece un administrador autorizado (SUPERADMIN).</p>
+        <form onSubmit={submitForgotPassword} className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
+          <p>Ingresa tu correo corporativo. Si la cuenta existe, recibir?s un enlace para restablecer tu contrase?a.</p>
           <div>
             <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">Correo de tu cuenta</label>
             <Input id="forgot-email" type="email" icon={Mail} value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="nombre.apellido@cotel.bo" autoComplete="username" />
           </div>
-          <p className="text-xs text-slate-500">También puedes pedir a tu jefatura que restablezca la clave desde Gestión de Usuarios.</p>
           {forgotNotice && <p className="text-xs text-emerald-600 dark:text-emerald-400">{forgotNotice}</p>}
-        </div>
+          <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
+            <a href={forgotMailto} className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Solicitar por correo</a>
+            <Button type="submit" variant="primary" disabled={forgotSubmitting}>{forgotSubmitting ? 'Enviando?' : 'Enviar enlace'}</Button>
+          </div>
+        </form>
       </Modal>
 
       <Modal
@@ -366,13 +411,12 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
               <textarea id="req-motivo" value={requestForm.motivo} onChange={(e) => setRequestForm((s) => ({ ...s, motivo: e.target.value }))} rows={3} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100" placeholder="Describe brevemente para qué necesitas acceso" />
             </div>
           </div>
-          <p className="text-xs text-slate-500">Uso interno. La solicitud será revisada por un administrador COTEL.</p>
+                    <p className="text-xs text-slate-500">Uso interno. La solicitud ser? revisada por un administrador COTEL.</p>
           {requestSent && <p className="text-sm text-emerald-600 dark:text-emerald-400">{requestSent}</p>}
           <div className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end pt-2">
-            <Button type="button" variant="secondary" onClick={() => void copyText(requestBody, setRequestSent)}>Copiar solicitud</Button>
-            <Button type="submit" variant="primary">Preparar solicitud</Button>
-          </div>
-        </form>
+            <a href={requestMailto} className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">Preparar correo</a>
+            <Button type="submit" variant="primary" disabled={requestSubmitting}>{requestSubmitting ? 'Enviando?' : 'Enviar solicitud'}</Button>
+          </div>        </form>
       </Modal>
     </div>
   );

@@ -44,7 +44,7 @@ import { ExecutiveReport } from '@/widgets/ExecutiveReport';
 import { VisualCharts } from '@/widgets/VisualCharts';
 import { buildSubscribersCsv, subscribersCsvFilename } from '@/entities/subscriber/exportCsv';
 import { useSubscriberData } from '@/entities/subscriber/hooks/useSubscriberData';
-import { useAuth, AccessView } from '@/features/auth';
+import { useAuth, AccessView, ResetPasswordView } from '@/features/auth';
 import { LandingView } from '@/features/landing/LandingView';
 import { AppTabId, getTabIdFromPath, getRouteForTab } from '@/routes';
 import { usePersistentState, useClearNavigationState } from '@/shared/hooks/usePersistentState';
@@ -326,6 +326,7 @@ export default function App() {
 
   const isPublicAccess = location.pathname === '/acceso';
   const isPublicLanding = location.pathname === '/';
+  const isPublicReset = location.pathname === '/restablecer-clave';
   const nextPath = new URLSearchParams(location.search).get('next');
 
   if (auth.isAuthenticated || auth.isDemoMode) {
@@ -336,6 +337,13 @@ export default function App() {
       return <Navigate to={target} replace />;
     }
   } else {
+    if (isPublicReset) {
+      return (
+        <ErrorBoundary>
+          <ResetPasswordView />
+        </ErrorBoundary>
+      );
+    }
     if (isPublicAccess) {
       return (
         <ErrorBoundary>

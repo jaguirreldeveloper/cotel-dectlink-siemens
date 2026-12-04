@@ -122,6 +122,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: null },
       { path: 'acceso', element: null },
+      { path: 'restablecer-clave', element: null },
       { path: 'gps-calibration', element: null },
       { path: 'georreferenciacion', element: null },
       { path: 'gis-analisis', element: null },

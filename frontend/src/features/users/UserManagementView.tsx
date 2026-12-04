@@ -43,7 +43,10 @@ import {
   createOperador,
   updateOperador,
   deleteOperador,
-  fetchPermissionsMatrix
+  fetchPermissionsMatrix,
+  fetchAccessRequests,
+  updateAccessRequest,
+  type SolicitudAcceso,
 } from './api';
 import { UserModal } from './UserModal';
 import { OperadorActions } from './OperadorActions';
@@ -92,9 +95,11 @@ function PermCell({ allowed }: { allowed: boolean | undefined }) {
 export function UserManagementView({ currentOperador }: UserManagementViewProps) {
   const isAdmin = currentOperador?.role === 'SUPERADMIN';
 
-  const [activeTab, setActiveTab] = useState<'operadores' | 'permisos'>('operadores');
+  const [activeTab, setActiveTab] = useState<'operadores' | 'permisos' | 'solicitudes'>('operadores');
   const [operadores, setOperadores] = useState<OperadorUser[]>([]);
   const [permissionsMatrix, setPermissionsMatrix] = useState<PermissionMatrixResponse | null>(null);
+  const [solicitudes, setSolicitudes] = useState<SolicitudAcceso[]>([]);
+  const [loadingSolicitudes, setLoadingSolicitudes] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -122,6 +127,28 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
   const [pendienteEliminar, setPendienteEliminar] = useState<OperadorUser | null>(null);
   const [rolResaltado, setRolResaltado] = useState<OperadorRole | null>(null);
 
+  const loadSolicitudes = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoadingSolicitudes(true);
+    try {
+      setSolicitudes(await fetchAccessRequests());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingSolicitudes(false);
+    }
+  }, [isAdmin]);
+
+
+  const handleSolicitudEstado = async (sol: SolicitudAcceso, estado: 'APROBADA' | 'RECHAZADA') => {
+    try {
+      await updateAccessRequest(sol.id, { estado });
+      setNotification({ type: 'success', message: `Solicitud ${estado.toLowerCase()}.` });
+      await loadSolicitudes();
+    } catch (err) {
+      setNotification({ type: 'error', message: err instanceof Error ? err.message : 'No se pudo actualizar la solicitud.' });
+    }
+  };
   const loadData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -132,13 +159,17 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
       ]);
       setOperadores(opsData);
       if (permData) setPermissionsMatrix(permData);
+      if (isAdmin) {
+        const reqs = await fetchAccessRequests().catch(() => [] as SolicitudAcceso[]);
+        setSolicitudes(reqs);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al cargar datos de operadores.';
       setError(msg);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     void loadData();
@@ -331,6 +362,19 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
             <KeyRound className='w-3.5 h-3.5' />
             <span>Matriz de Accesos & Restricciones</span>
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('solicitudes')}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activeTab === 'solicitudes'
+                  ? 'bg-brand-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <Mail className='w-3.5 h-3.5' />
+              <span>Solicitudes ({solicitudes.filter((s) => s.estado === 'PENDIENTE').length})</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -633,6 +677,69 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
                 setPage(1);
               }}
             />
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'solicitudes' && isAdmin && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Solicitudes de acceso</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Revisa solicitudes enviadas desde la pantalla de acceso. Aprobar aqu? no crea la cuenta autom?ticamente; crea o habilita el operador en la pesta?a Operadores.</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => void loadSolicitudes()} icon={RefreshCw} disabled={loadingSolicitudes}>
+              {loadingSolicitudes ? 'Cargando?' : 'Actualizar'}
+            </Button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-950/50 text-[10px] uppercase tracking-wider text-slate-400 font-semibold border-b border-slate-800">
+                <tr>
+                  <th className="px-4 py-3">Solicitante</th>
+                  <th className="px-4 py-3">?rea / Rol</th>
+                  <th className="px-4 py-3">Motivo</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/80">
+                {solicitudes.length === 0 ? (
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500 text-xs">No hay solicitudes.</td></tr>
+                ) : solicitudes.map((s) => (
+                  <tr key={s.id} className="hover:bg-slate-800/30">
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-slate-200">{s.nombre}</div>
+                      <div className="text-xs text-slate-400">{s.correo}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-300">
+                      <div>{s.area || '?'}</div>
+                      <div className="text-slate-500">{s.rolSolicitado || '?'}</div>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-400 max-w-xs truncate" title={s.motivo || ''}>{s.motivo || '?'}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        s.estado === 'PENDIENTE' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' :
+                        s.estado === 'APROBADA' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' :
+                        'bg-red-500/10 text-red-300 border-red-500/30'
+                      }`}>{s.estado}</span>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-400">{s.createdAt ? formatDateTime(s.createdAt) : '?'}</td>
+                    <td className="px-4 py-3 text-right">
+                      {s.estado === 'PENDIENTE' ? (
+                        <div className="inline-flex gap-2">
+                          <Button size="sm" variant="secondary" onClick={() => void handleSolicitudEstado(s, 'APROBADA')}>Aprobar</Button>
+                          <Button size="sm" variant="ghost" onClick={() => void handleSolicitudEstado(s, 'RECHAZADA')}>Rechazar</Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-500">{s.revisadoPor ? `Por ${s.revisadoPor}` : 'Revisada'}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
