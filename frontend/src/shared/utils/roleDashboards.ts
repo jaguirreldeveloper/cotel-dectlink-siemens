@@ -36,7 +36,7 @@ export const TAB_PERMISOS: Partial<Record<AppTabId, string>> = {
   'tech-migration': 'tech_migration.simulate',
   'official-sheets': 'official_sheets.print',
   map: 'gis.coverage',
-  database: 'database.sql_console',
+  database: 'database.schema_view',
   overview: 'area.kpis.view',
   table: 'subscribers.view',
   audit: 'audit.log.view',

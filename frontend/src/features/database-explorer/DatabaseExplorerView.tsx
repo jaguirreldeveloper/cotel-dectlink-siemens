@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import type { Operador } from '@/features/auth/types';
 import { apiFetch } from '@/shared/utils/apiFetch';
+import { can } from '@/shared/utils/permissions';
 import { formatDateTime } from '@/shared/utils/datetime';
 import { Input } from '@/shared/ui/Input';
 import { Select } from '@/shared/ui/Select';
@@ -199,6 +201,7 @@ ORDER BY cantidad_instalada DESC;`,
 ];
 
 export interface DatabaseExplorerViewProps {
+  operador?: Operador | null;
   onOpenSupabaseMigration?: () => void;
 }
 
@@ -217,9 +220,11 @@ function renderCellValue(value: unknown, column: string): string {
 }
 
 export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
+  operador,
   onOpenSupabaseMigration,
 }) => {
-  const [subTab, setSubTab] = useState<'console' | 'tables' | 'browser' | 'presets' | 'guide'>('console');
+  const puedeSql = can(operador, 'database.sql_console');
+  const [subTab, setSubTab] = useState<'console' | 'tables' | 'browser' | 'presets' | 'guide'>(puedeSql ? 'console' : 'tables');
   
   // Status & Schema
   const [dbStatus, setDbStatus] = useState<DbStatus | null>(null);
@@ -318,6 +323,7 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
   }, [subTab, selectedTable, page, limit, searchFilter]);
 
   const handleExecuteSql = async (customSql?: string) => {
+    if (!puedeSql) return;
     const queryToRun = (customSql || sqlQuery).trim();
     if (!queryToRun) return;
 
@@ -481,17 +487,19 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
 
       {/* Sub-Tabs Navigation */}
       <div className="flex border-b border-slate-200 dark:border-slate-800 gap-1 overflow-x-auto pb-px">
-        <button
-          onClick={() => setSubTab('console')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
-            subTab === 'console'
-              ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Terminal className="w-4 h-4" />
-          <span>Editor & Consola SQL en Vivo</span>
-        </button>
+        {puedeSql && (
+          <button
+            onClick={() => setSubTab('console')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
+              subTab === 'console'
+                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Terminal className="w-4 h-4" />
+            <span>Editor & Consola SQL en Vivo</span>
+          </button>
+        )}
 
         <button
           onClick={() => setSubTab('tables')}
@@ -517,17 +525,19 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
           <span>Visor de Registros</span>
         </button>
 
-        <button
-          onClick={() => setSubTab('presets')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
-            subTab === 'presets'
-              ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <FileCode className="w-4 h-4" />
-          <span>Consultas Frecuentes DECT</span>
-        </button>
+        {puedeSql && (
+          <button
+            onClick={() => setSubTab('presets')}
+            className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
+              subTab === 'presets'
+                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <FileCode className="w-4 h-4" />
+            <span>Consultas Frecuentes DECT</span>
+          </button>
+        )}
 
         <button
           onClick={() => setSubTab('guide')}
@@ -543,7 +553,7 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
       </div>
 
       {/* SUBTAB 1: LIVE SQL CONSOLE */}
-      {subTab === 'console' && (
+      {puedeSql && subTab === 'console' && (
         <div className="space-y-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-card shadow-xs overflow-hidden">
             {/* Editor Toolbar */}
@@ -1022,7 +1032,7 @@ export const DatabaseExplorerView: React.FC<DatabaseExplorerViewProps> = ({
       )}
 
       {/* SUBTAB 4: PRESET QUERIES */}
-      {subTab === 'presets' && (
+      {puedeSql && subTab === 'presets' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {PRESET_QUERIES.map(p => (
             <div
