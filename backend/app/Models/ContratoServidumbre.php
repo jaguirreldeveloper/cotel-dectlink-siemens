@@ -31,12 +31,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'ultimo_pago',
     'observaciones',
     'documento_ref',
+    'archivo_path',
+    'archivo_nombre',
 ])]
 class ContratoServidumbre extends Model
 {
     protected $table = 'contratos_servidumbre';
 
     public const ESTADOS = ['BORRADOR', 'VIGENTE', 'POR_VENCER', 'VENCIDO', 'RESCINDIDO'];
+
     public const MODALIDADES = ['MENSUAL', 'TRIMESTRAL', 'SEMESTRAL', 'ANUAL', 'GLOBAL'];
 
     /**

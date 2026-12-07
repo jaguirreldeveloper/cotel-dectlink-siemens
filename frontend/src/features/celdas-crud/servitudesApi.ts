@@ -31,6 +31,8 @@ export interface ContratoServidumbre {
   ultimo_pago?: string | null;
   observaciones?: string | null;
   documento_ref?: string | null;
+  archivo_nombre?: string | null;
+  tiene_archivo?: boolean;
   dias_para_vencer?: number | null;
   pagos_pendientes_count?: number;
   pagos_atrasados_count?: number;
@@ -142,3 +144,27 @@ export async function aplicarReajusteServidumbre(contratoId: number): Promise<st
   if (!res.ok) throw new Error(data.message || 'No se pudo aplicar el reajuste.');
   return data.message || 'Reajuste aplicado.';
 }
+
+export async function uploadArchivoServidumbre(contratoId: number, file: File): Promise<ContratoServidumbre> {
+  const form = new FormData();
+  form.append('archivo', file);
+  const res = await apiFetch(`/api/servidumbres/${contratoId}/archivo`, { method: 'POST', body: form });
+  const data = await res.json() as { contrato?: ContratoServidumbre; message?: string };
+  if (!res.ok || !data.contrato) throw new Error(data.message || 'No se pudo adjuntar el archivo.');
+  return data.contrato;
+}
+
+export async function downloadArchivoServidumbre(contratoId: number, nombre?: string | null): Promise<void> {
+  const res = await apiFetch(`/api/servidumbres/${contratoId}/archivo`);
+  if (!res.ok) throw new Error('No se pudo descargar el archivo.');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre || 'contrato-servidumbre';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+

@@ -119,6 +119,7 @@ class ServidumbresController extends Controller
         $proximos = ContratoServidumbre::query()->with('celda:id,codigo,nombre')
             ->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])
             ->orderBy('fecha_fin')->limit(10)->get()->map(fn ($c) => $this->serialize($c));
+
         return response()->json(['resumen' => $resumen, 'por_vencer' => $proximos]);
     }
 
@@ -126,7 +127,7 @@ class ServidumbresController extends Controller
     {
         $inicio = $contrato->fecha_inicio ?? now();
         $fin = $contrato->fecha_fin;
-        if (!$fin) {
+        if (! $fin) {
             $meses = $contrato->vigencia_meses ?: 12;
             $fin = $inicio->copy()->addMonths($meses);
         }
@@ -152,7 +153,9 @@ class ServidumbresController extends Controller
         foreach ($periodos as $fecha) {
             $periodo = $stepMonths === null ? 'GLOBAL' : $fecha->format('Y-m');
             $exists = $contrato->pagos()->where('periodo', $periodo)->exists();
-            if ($exists) continue;
+            if ($exists) {
+                continue;
+            }
             $contrato->pagos()->create([
                 'periodo' => $periodo,
                 'fecha_programada' => $fecha->toDateString(),
@@ -162,6 +165,7 @@ class ServidumbresController extends Controller
             ]);
             $created++;
         }
+
         return response()->json(['message' => "Cronograma generado ($created pagos nuevos).", 'created' => $created]);
     }
 
@@ -176,7 +180,33 @@ class ServidumbresController extends Controller
         $factor = 1 + ($valor / 100);
         $nuevo = round($monto * $factor, 2);
         $contrato->update(['monto' => $nuevo]);
+
         return response()->json(['message' => "Reajuste aplicado. Nuevo monto: {$nuevo} {$contrato->moneda}", 'monto' => $nuevo, 'contrato' => $this->serialize($contrato->fresh(['celda']))]);
+    }
+
+    public function uploadArchivo(Request $request, ContratoServidumbre $contrato): JsonResponse
+    {
+        $request->validate([
+            'archivo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
+        $file = $request->file('archivo');
+        if ($contrato->archivo_path) {
+            Storage::disk('local')->delete($contrato->archivo_path);
+        }
+        $path = $file->store('servidumbres', 'local');
+        $contrato->update([
+            'archivo_path' => $path,
+            'archivo_nombre' => $file->getClientOriginalName(),
+        ]);
+
+        return response()->json(['message' => 'Archivo adjuntado.', 'contrato' => $this->serialize($contrato->fresh(['celda']))]);
+    }
+
+    public function downloadArchivo(ContratoServidumbre $contrato): StreamedResponse
+    {
+        abort_unless($contrato->archivo_path && Storage::disk('local')->exists($contrato->archivo_path), 404, 'El contrato no tiene archivo adjunto.');
+
+        return Storage::disk('local')->download($contrato->archivo_path, $contrato->archivo_nombre ?: 'contrato-servidumbre');
     }
 
     /**
@@ -200,7 +230,7 @@ class ServidumbresController extends Controller
             'garantia_monto' => ['nullable', 'numeric', 'min:0'],
             'moneda' => ['nullable', 'string', 'max:10'],
             'modalidad_pago' => ['required', 'string', Rule::in(ContratoServidumbre::MODALIDADES)],
-            'tipo_reajuste' => ['nullable', 'string', Rule::in(['NINGUNO','FIJO','IPC'])],
+            'tipo_reajuste' => ['nullable', 'string', Rule::in(['NINGUNO', 'FIJO', 'IPC'])],
             'reajuste_valor' => ['nullable', 'numeric', 'min:0'],
             'reajuste_cada_meses' => ['nullable', 'integer', 'min:1', 'max:120'],
             'dia_pago' => ['nullable', 'integer', 'min:1', 'max:31'],
@@ -211,6 +241,7 @@ class ServidumbresController extends Controller
         ]);
 
         $data['moneda'] = $data['moneda'] ?? 'BOB';
+
         return $data;
     }
 
@@ -230,6 +261,7 @@ class ServidumbresController extends Controller
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ]);
         $data['moneda'] = $data['moneda'] ?? 'BOB';
+
         return $data;
     }
 
@@ -275,6 +307,8 @@ class ServidumbresController extends Controller
             'ultimo_pago' => $c->ultimo_pago?->toDateString(),
             'observaciones' => $c->observaciones,
             'documento_ref' => $c->documento_ref,
+            'archivo_nombre' => $c->archivo_nombre,
+            'tiene_archivo' => (bool) $c->archivo_path,
             'dias_para_vencer' => $diasParaVencer,
             'pagos_pendientes_count' => (int) ($c->pagos_pendientes_count ?? 0),
             'pagos_atrasados_count' => (int) ($c->pagos_atrasados_count ?? 0),

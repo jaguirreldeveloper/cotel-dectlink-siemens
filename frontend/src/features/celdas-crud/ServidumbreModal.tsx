@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { aplicarReajusteServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
+import { aplicarReajusteServidumbre, downloadArchivoServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, uploadArchivoServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
 
 interface Props {
   isOpen: boolean;
@@ -127,6 +127,13 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
               <div className="sm:col-span-2"><label className="block text-xs mb-1">Observaciones</label><textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" rows={2} value={form.observaciones ?? ''} onChange={(e) => set('observaciones', e.target.value)} /></div>
+              <div className="sm:col-span-2"><label className="block text-xs mb-1">Archivo contrato (PDF/JPG/PNG)</label>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {editingId && <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="text-xs" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !editingId) return; try { const updated = await uploadArchivoServidumbre(editingId, f); setItems((prev)=>[updated,...prev.filter(x=>x.id!==updated.id)]); startEdit(updated); notify('Archivo adjuntado.','success'); } catch(err){ notify(err instanceof Error ? err.message : 'No se pudo adjuntar.','error'); } finally { e.target.value=''; } }} />}
+                  {editingId && items.find(x=>x.id===editingId)?.tiene_archivo && <Button size="sm" variant="ghost" onClick={() => { const c = items.find(x=>x.id===editingId); if(c) void downloadArchivoServidumbre(c.id, c.archivo_nombre); }}>Descargar adjunto</Button>}
+                  {!editingId && <span className="text-xs text-slate-500">Guarda el contrato para poder adjuntar un archivo.</span>}
+                </div>
+              </div>
             </div>
             <div className="flex gap-2 justify-end">
               {editingId && canManage && <Button variant="secondary" onClick={async () => { try { const msg = await aplicarReajusteServidumbre(editingId); notify(msg,'success'); const refreshed = await fetchServidumbres(celda.id); setItems(refreshed); const current = refreshed.find(x=>x.id===editingId); if(current) startEdit(current); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo aplicar reajuste','error'); } }}>Aplicar reajuste</Button>}
