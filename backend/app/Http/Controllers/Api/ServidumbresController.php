@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cell;
 use App\Models\ContratoServidumbre;
+use App\Models\PagoServidumbre;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,10 @@ class ServidumbresController extends Controller
     {
         $query = ContratoServidumbre::query()
             ->with(['celda:id,codigo,nombre'])
+            ->withCount([
+                'pagos as pagos_pendientes_count' => fn ($q) => $q->where('estado', 'PENDIENTE'),
+                'pagos as pagos_atrasados_count' => fn ($q) => $q->where('estado', 'ATRASADO'),
+            ])
             ->orderByRaw("CASE WHEN estado = 'VIGENTE' THEN 0 WHEN estado = 'POR_VENCER' THEN 1 WHEN estado = 'BORRADOR' THEN 2 WHEN estado = 'VENCIDO' THEN 3 ELSE 4 END")
             ->orderBy('fecha_fin');
 
@@ -23,6 +28,9 @@ class ServidumbresController extends Controller
         }
         if ($request->filled('estado')) {
             $query->where('estado', (string) $request->string('estado'));
+        }
+        if ($request->boolean('por_vencer')) {
+            $query->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()]);
         }
         if ($request->filled('q')) {
             $q = trim((string) $request->string('q'));
@@ -35,7 +43,16 @@ class ServidumbresController extends Controller
 
         $items = $query->limit(500)->get()->map(fn (ContratoServidumbre $c) => $this->serialize($c));
 
-        return response()->json(['contratos' => $items]);
+        $resumen = [
+            'vigentes' => ContratoServidumbre::where('estado', 'VIGENTE')->count(),
+            'por_vencer_30' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(30)->endOfDay()])->count(),
+            'por_vencer_60' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(60)->endOfDay()])->count(),
+            'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
+            'pagos_pendientes' => PagoServidumbre::where('estado', 'PENDIENTE')->count(),
+            'pagos_atrasados' => PagoServidumbre::where('estado', 'ATRASADO')->count(),
+        ];
+
+        return response()->json(['contratos' => $items, 'resumen' => $resumen]);
     }
 
     public function store(Request $request): JsonResponse
@@ -56,6 +73,36 @@ class ServidumbresController extends Controller
         $contrato->load('celda:id,codigo,nombre');
 
         return response()->json(['message' => 'Contrato de servidumbre actualizado.', 'contrato' => $this->serialize($contrato)]);
+    }
+
+    public function pagos(ContratoServidumbre $contrato): JsonResponse
+    {
+        $pagos = $contrato->pagos()->orderByDesc('fecha_programada')->orderByDesc('id')->limit(200)->get()->map(fn (PagoServidumbre $p) => $this->serializePago($p));
+
+        return response()->json(['pagos' => $pagos]);
+    }
+
+    public function storePago(Request $request, ContratoServidumbre $contrato): JsonResponse
+    {
+        $data = $this->validatePago($request);
+        $pago = $contrato->pagos()->create($data);
+        if ($data['estado'] === 'PAGADO') {
+            $contrato->update(['ultimo_pago' => $data['fecha_pago'] ?? $data['fecha_programada'] ?? now()->toDateString()]);
+        }
+
+        return response()->json(['message' => 'Pago registrado.', 'pago' => $this->serializePago($pago)], 201);
+    }
+
+    public function updatePago(Request $request, ContratoServidumbre $contrato, PagoServidumbre $pago): JsonResponse
+    {
+        abort_unless($pago->contrato_servidumbre_id === $contrato->id, 404);
+        $data = $this->validatePago($request);
+        $pago->update($data);
+        if ($data['estado'] === 'PAGADO') {
+            $contrato->update(['ultimo_pago' => $data['fecha_pago'] ?? $data['fecha_programada'] ?? $contrato->ultimo_pago]);
+        }
+
+        return response()->json(['message' => 'Pago actualizado.', 'pago' => $this->serializePago($pago)]);
     }
 
     /**
@@ -83,6 +130,25 @@ class ServidumbresController extends Controller
             'documento_ref' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $data['moneda'] = $data['moneda'] ?? 'BOB';
+        return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatePago(Request $request): array
+    {
+        $data = $request->validate([
+            'periodo' => ['nullable', 'string', 'max:30'],
+            'fecha_programada' => ['nullable', 'date'],
+            'fecha_pago' => ['nullable', 'date'],
+            'monto' => ['nullable', 'numeric', 'min:0'],
+            'moneda' => ['nullable', 'string', 'max:10'],
+            'estado' => ['required', 'string', Rule::in(PagoServidumbre::ESTADOS)],
+            'comprobante' => ['nullable', 'string', 'max:120'],
+            'observaciones' => ['nullable', 'string', 'max:2000'],
+        ]);
         $data['moneda'] = $data['moneda'] ?? 'BOB';
         return $data;
     }
@@ -124,8 +190,29 @@ class ServidumbresController extends Controller
             'observaciones' => $c->observaciones,
             'documento_ref' => $c->documento_ref,
             'dias_para_vencer' => $diasParaVencer,
+            'pagos_pendientes_count' => (int) ($c->pagos_pendientes_count ?? 0),
+            'pagos_atrasados_count' => (int) ($c->pagos_atrasados_count ?? 0),
             'created_at' => $c->created_at?->toISOString(),
             'updated_at' => $c->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializePago(PagoServidumbre $p): array
+    {
+        return [
+            'id' => $p->id,
+            'contrato_servidumbre_id' => $p->contrato_servidumbre_id,
+            'periodo' => $p->periodo,
+            'fecha_programada' => $p->fecha_programada?->toDateString(),
+            'fecha_pago' => $p->fecha_pago?->toDateString(),
+            'monto' => $p->monto !== null ? (float) $p->monto : null,
+            'moneda' => $p->moneda,
+            'estado' => $p->estado,
+            'comprobante' => $p->comprobante,
+            'observaciones' => $p->observaciones,
         ];
     }
 }

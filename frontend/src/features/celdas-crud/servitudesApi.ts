@@ -2,6 +2,7 @@ import { apiFetch } from '@/shared/utils/apiFetch';
 
 export type EstadoServidumbre = 'BORRADOR' | 'VIGENTE' | 'POR_VENCER' | 'VENCIDO' | 'RESCINDIDO';
 export type ModalidadPago = 'MENSUAL' | 'TRIMESTRAL' | 'SEMESTRAL' | 'ANUAL' | 'GLOBAL';
+export type EstadoPago = 'PENDIENTE' | 'PAGADO' | 'ATRASADO';
 
 export interface ContratoServidumbre {
   id: number;
@@ -25,6 +26,8 @@ export interface ContratoServidumbre {
   observaciones?: string | null;
   documento_ref?: string | null;
   dias_para_vencer?: number | null;
+  pagos_pendientes_count?: number;
+  pagos_atrasados_count?: number;
 }
 
 export interface ContratoServidumbreInput {
@@ -47,6 +50,30 @@ export interface ContratoServidumbreInput {
   documento_ref?: string | null;
 }
 
+export interface PagoServidumbre {
+  id: number;
+  contrato_servidumbre_id: number;
+  periodo?: string | null;
+  fecha_programada?: string | null;
+  fecha_pago?: string | null;
+  monto?: number | null;
+  moneda?: string | null;
+  estado: EstadoPago;
+  comprobante?: string | null;
+  observaciones?: string | null;
+}
+
+export interface PagoServidumbreInput {
+  periodo?: string | null;
+  fecha_programada?: string | null;
+  fecha_pago?: string | null;
+  monto?: number | null;
+  moneda?: string | null;
+  estado: EstadoPago;
+  comprobante?: string | null;
+  observaciones?: string | null;
+}
+
 export async function fetchServidumbres(idCelda: number): Promise<ContratoServidumbre[]> {
   const res = await apiFetch(`/api/servidumbres?id_celda=${idCelda}`);
   const data = await res.json() as { contratos?: ContratoServidumbre[]; message?: string };
@@ -63,4 +90,22 @@ export async function saveServidumbre(input: ContratoServidumbreInput, id?: numb
   const data = await res.json() as { contrato?: ContratoServidumbre; message?: string };
   if (!res.ok || !data.contrato) throw new Error(data.message || 'No se pudo guardar el contrato.');
   return data.contrato;
+}
+
+export async function fetchPagosServidumbre(contratoId: number): Promise<PagoServidumbre[]> {
+  const res = await apiFetch(`/api/servidumbres/${contratoId}/pagos`);
+  const data = await res.json() as { pagos?: PagoServidumbre[]; message?: string };
+  if (!res.ok) throw new Error(data.message || 'No se pudieron cargar los pagos.');
+  return data.pagos ?? [];
+}
+
+export async function savePagoServidumbre(contratoId: number, input: PagoServidumbreInput, id?: number): Promise<PagoServidumbre> {
+  const res = await apiFetch(id ? `/api/servidumbres/${contratoId}/pagos/${id}` : `/api/servidumbres/${contratoId}/pagos`, {
+    method: id ? 'PATCH' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json() as { pago?: PagoServidumbre; message?: string };
+  if (!res.ok || !data.pago) throw new Error(data.message || 'No se pudo guardar el pago.');
+  return data.pago;
 }
