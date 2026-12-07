@@ -1728,6 +1728,14 @@ export function CeldasCrudView({
         }}
       />
 
+      <ServidumbreModal
+        isOpen={servidumbreCelda !== null}
+        onClose={() => setServidumbreCelda(null)}
+        celda={servidumbreCelda ? { id: servidumbreCelda.id, codigo: servidumbreCelda.codigo, nombre: servidumbreCelda.nombre } : null}
+        canManage={can(operador, 'servitudes.manage')}
+        notify={(message, variant = 'success') => pushToast({ message, variant, durationMs: variant === 'error' ? TOAST_DURATION.error : TOAST_DURATION.default })}
+      />
+
       {vistaImprimir && !celdaImprimir && (
         <section className='hidden print:block bg-white text-slate-900 p-8 max-w-[1100px] mx-auto'>
           <PrintReportHeader
