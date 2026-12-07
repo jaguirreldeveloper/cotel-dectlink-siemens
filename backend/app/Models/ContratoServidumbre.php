@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'tipo_reajuste',
     'reajuste_valor',
     'reajuste_cada_meses',
+    'ultimo_reajuste_at',
     'dia_pago',
     'proximo_pago',
     'ultimo_pago',
@@ -57,6 +58,7 @@ class ContratoServidumbre extends Model
             'reajuste_valor' => 'decimal:2',
             'vigencia_meses' => 'integer',
             'reajuste_cada_meses' => 'integer',
+            'ultimo_reajuste_at' => 'date',
             'dia_pago' => 'integer',
         ];
     }
