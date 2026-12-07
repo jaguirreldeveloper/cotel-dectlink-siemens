@@ -6,6 +6,20 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
+### Added
+
+- **Acceso/Landing**: landing pública en `/` y pantalla de acceso en `/acceso` (split-screen) con redirección `next` para rutas protegidas.
+- **Auth fase 2**: solicitudes de acceso (`POST /api/auth/access-requests`, gestión admin) y restablecimiento de contraseña por token (`forgot-password` / `reset-password`, `/restablecer-clave`).
+- **PDF**: base institucional COTEL con `spatie/laravel-pdf` (Browsershot/Chromium), ficha PDF de celda RFP y exportación PDF de reportes (Celdas, Abonados, Auditoría).
+
+### Fixed
+
+- **Reportes impresión web**: evita solape de encabezado repetido; mantiene `thead` repetido y `@page` landscape.
+- **DB Explorer**: visibilidad por permiso `database.schema_view`; consola SQL/presets solo con `database.sql_console`.
+- **Dev**: limpieza de Service Worker/cachés `cotel-*` en desarrollo y ajuste de config Vite.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
