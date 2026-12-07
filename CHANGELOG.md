@@ -6,6 +6,24 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
+### Added
+
+- **Servidumbre/Contratos (MVP)**: módulo por celda con propietario, vigencia, monto/modalidad (mensual/trimestral/semestral/anual/global), estado, garantía, datos bancarios y referencia de documento.
+- **Pagos de servidumbre**: cronograma/obligaciones (pendiente/pagado/atrasado), comprobante, generación de cronograma y resumen de vencimientos (30/60/90 días).
+- **Alertas y reportes**: tarjeta de servidumbre en Overview, reporte PDF de servidumbres y tabla de contratos en el módulo Reportes.
+- **Adjuntos**: carga/descarga de archivo de contrato (PDF/JPG/PNG).
+- **Automatización**: comando `servidumbre:actualizar-estados` (diario) para marcar pagos atrasados, contratos por vencer/vencidos y aplicar reajustes automáticos (FIJO/IPC).
+- **Auth**: expiración de sesión por inactividad/tiempo absoluto con aviso previo y opción de mantener sesión activa.
+- **Tema**: selector Sistema/Claro/Oscuro persistido (`cotel_theme`) con aplicación temprana (sin flash) en vistas públicas y privadas.
+
+### Fixed
+
+- **Servidumbre**: búsqueda de contratos compatible SQLite/PostgreSQL (`LOWER/LIKE`) y registro de `ultimo_reajuste_at` en reajuste manual.
+- **UI**: ajustes de modo claro en acceso/restablecer clave y superficies/tablas.
+- **Textos**: corrección de acentuación/codificación en pantallas de acceso/usuarios y mensaje backend.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added
