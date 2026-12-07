@@ -109,3 +109,17 @@ export async function savePagoServidumbre(contratoId: number, input: PagoServidu
   if (!res.ok || !data.pago) throw new Error(data.message || 'No se pudo guardar el pago.');
   return data.pago;
 }
+
+export async function generarCronogramaServidumbre(contratoId: number): Promise<string> {
+  const res = await apiFetch(`/api/servidumbres/${contratoId}/generar-cronograma`, { method: 'POST' });
+  const data = await res.json() as { message?: string };
+  if (!res.ok) throw new Error(data.message || 'No se pudo generar el cronograma.');
+  return data.message || 'Cronograma generado.';
+}
+
+export async function fetchResumenServidumbre(): Promise<{ resumen: Record<string, number>; por_vencer: ContratoServidumbre[] }> {
+  const res = await apiFetch('/api/servidumbres/resumen');
+  const data = await res.json() as { resumen?: Record<string, number>; por_vencer?: ContratoServidumbre[]; message?: string };
+  if (!res.ok) throw new Error(data.message || 'No se pudo cargar el resumen.');
+  return { resumen: data.resumen ?? {}, por_vencer: data.por_vencer ?? [] };
+}

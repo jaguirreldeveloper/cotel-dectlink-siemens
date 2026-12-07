@@ -105,6 +105,66 @@ class ServidumbresController extends Controller
         return response()->json(['message' => 'Pago actualizado.', 'pago' => $this->serializePago($pago)]);
     }
 
+    public function resumen(): JsonResponse
+    {
+        $resumen = [
+            'vigentes' => ContratoServidumbre::where('estado', 'VIGENTE')->count(),
+            'por_vencer_30' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(30)->endOfDay()])->count(),
+            'por_vencer_60' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(60)->endOfDay()])->count(),
+            'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
+            'pagos_pendientes' => PagoServidumbre::where('estado', 'PENDIENTE')->count(),
+            'pagos_atrasados' => PagoServidumbre::where('estado', 'ATRASADO')->count(),
+            'monto_mensual_vigente' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->sum('monto'),
+        ];
+        $proximos = ContratoServidumbre::query()->with('celda:id,codigo,nombre')
+            ->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])
+            ->orderBy('fecha_fin')->limit(10)->get()->map(fn ($c) => $this->serialize($c));
+        return response()->json(['resumen' => $resumen, 'por_vencer' => $proximos]);
+    }
+
+    public function generarCronograma(ContratoServidumbre $contrato): JsonResponse
+    {
+        $inicio = $contrato->fecha_inicio ?? now();
+        $fin = $contrato->fecha_fin;
+        if (!$fin) {
+            $meses = $contrato->vigencia_meses ?: 12;
+            $fin = $inicio->copy()->addMonths($meses);
+        }
+        $stepMonths = match ($contrato->modalidad_pago) {
+            'MENSUAL' => 1,
+            'TRIMESTRAL' => 3,
+            'SEMESTRAL' => 6,
+            'ANUAL' => 12,
+            'GLOBAL' => null,
+            default => 1,
+        };
+        $created = 0;
+        $cursor = $inicio->copy();
+        $periodos = [];
+        if ($stepMonths === null) {
+            $periodos[] = $cursor->copy();
+        } else {
+            while ($cursor <= $fin && count($periodos) < 240) {
+                $periodos[] = $cursor->copy();
+                $cursor = $cursor->copy()->addMonths($stepMonths);
+            }
+        }
+        foreach ($periodos as $fecha) {
+            $periodo = $stepMonths === null ? 'GLOBAL' : $fecha->format('Y-m');
+            $exists = $contrato->pagos()->where('periodo', $periodo)->exists();
+            if ($exists) continue;
+            $contrato->pagos()->create([
+                'periodo' => $periodo,
+                'fecha_programada' => $fecha->toDateString(),
+                'monto' => $contrato->monto,
+                'moneda' => $contrato->moneda ?? 'BOB',
+                'estado' => $fecha->isPast() ? 'ATRASADO' : 'PENDIENTE',
+            ]);
+            $created++;
+        }
+        return response()->json(['message' => "Cronograma generado ($created pagos nuevos).", 'created' => $created]);
+    }
+
     /**
      * @return array<string, mixed>
      */

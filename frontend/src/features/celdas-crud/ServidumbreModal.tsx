@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { fetchPagosServidumbre, fetchServidumbres, savePagoServidumbre, saveServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
+import { fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
 
 interface Props {
   isOpen: boolean;
@@ -25,6 +25,7 @@ const emptyPago = (monto?: number | null, moneda?: string | null): PagoServidumb
 export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: Props) {
   const [items, setItems] = useState<ContratoServidumbre[]>([]);
   const [loading, setLoading] = useState(false);
+  const [resumen, setResumen] = useState<Record<string, number> | null>(null);
   const [form, setForm] = useState<ContratoServidumbreInput | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -42,6 +43,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
       .then(setItems)
       .catch((e) => notify(e instanceof Error ? e.message : 'Error al cargar contratos', 'error'))
       .finally(() => setLoading(false));
+    fetchResumenServidumbre().then((r) => setResumen(r.resumen)).catch(() => {});
   }, [isOpen, celda, notify]);
 
   if (!celda) return null;
@@ -96,7 +98,10 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
     <Modal isOpen={isOpen} onClose={onClose} title={`Servidumbre / Contrato - ${celda.codigo}`} panelClassName="max-w-5xl p-6 max-h-[90vh] overflow-y-auto">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-slate-600 dark:text-slate-300">Contratos y pagos de servidumbre del sitio.</p>
+          <div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Contratos y pagos de servidumbre del sitio.</p>
+            {resumen && <p className="text-xs text-slate-500 mt-1">Vigentes: {resumen.vigentes ?? 0} · Por vencer 30d: {resumen.por_vencer_30 ?? 0} · 90d: {resumen.por_vencer_90 ?? 0} · Pagos pendientes: {resumen.pagos_pendientes ?? 0} · Atrasados: {resumen.pagos_atrasados ?? 0}</p>}
+          </div>
           {canManage && <Button size="sm" variant="primary" onClick={startNew}>Nuevo contrato</Button>}
         </div>
 
@@ -148,7 +153,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Pagos / obligaciones — {pagosContrato.propietario_nombre}</p>
                 <p className="text-xs text-slate-500">Control de cronograma (pendiente/pagado/atrasado) y comprobante.</p>
               </div>
-              <div className="flex gap-2">{canManage && <Button size="sm" variant="secondary" onClick={() => { setEditingPagoId(null); setPagoForm(emptyPago(pagosContrato.monto, pagosContrato.moneda)); }}>Nuevo pago</Button>}<Button size="sm" variant="ghost" onClick={() => setPagosContrato(null)}>Cerrar</Button></div>
+              <div className="flex gap-2">{canManage && <Button size="sm" variant="secondary" onClick={() => { setEditingPagoId(null); setPagoForm(emptyPago(pagosContrato.monto, pagosContrato.moneda)); }}>Nuevo pago</Button>}{canManage && <Button size="sm" variant="secondary" onClick={async () => { try { const msg = await generarCronogramaServidumbre(pagosContrato.id); notify(msg,'success'); setPagos(await fetchPagosServidumbre(pagosContrato.id)); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo generar cronograma.','error'); } }}>Generar cronograma</Button>}<Button size="sm" variant="ghost" onClick={() => setPagosContrato(null)}>Cerrar</Button></div>
             </div>
             {pagoForm && (
               <div className="grid gap-3 sm:grid-cols-3">
