@@ -97,7 +97,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
 
   const openPagos = async (c: ContratoServidumbre) => {
     setPagosContrato(c); setPagoForm(null); setEditingPagoId(null); setLoadingPagos(true);
-    setStep(3);
+    setStep(4);
     try { setPagos(await fetchPagosServidumbre(c.id)); }
     catch (e) { notify(e instanceof Error ? e.message : 'No se pudieron cargar pagos.', 'error'); }
     finally { setLoadingPagos(false); }
@@ -143,10 +143,10 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
             {(() => {
               const avance = calcAvance(form, !!(editingId && items.find(x => x.id === editingId)?.tiene_archivo));
               const steps = [
-                { n: 1 as const, label: 'Datos del contrato' },
-                { n: 2 as const, label: 'Propietarios' },
-                { n: 3 as const, label: 'Pagos / cronograma' },
-                { n: 4 as const, label: 'Adjunto / revisión' },
+                { n: 1 as const, label: 'Propietario y predio' },
+                { n: 2 as const, label: 'Condiciones económicas' },
+                { n: 3 as const, label: 'Cotitulares' },
+                { n: 4 as const, label: 'Pagos y cierre' },
               ];
               return (
                 <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 p-3 space-y-3">
@@ -169,18 +169,49 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
             })()}
 
             {step === 1 && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="block text-xs mb-1">Propietario *</label><Input value={form.propietario_nombre} onChange={(e) => set('propietario_nombre', e.target.value)} /></div>
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Identificación del propietario principal</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Propietario *</label><Input value={form.propietario_nombre} onChange={(e) => set('propietario_nombre', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">CI/NIT</label><Input value={form.propietario_documento ?? ''} onChange={(e) => set('propietario_documento', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Contacto</label><Input value={form.propietario_contacto ?? ''} onChange={(e) => set('propietario_contacto', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Banco</label><Input value={form.banco ?? ''} onChange={(e) => set('banco', e.target.value)} /></div>
+                              </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Datos de cobro</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Banco</label><Input value={form.banco ?? ''} onChange={(e) => set('banco', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Cuenta bancaria</label><Input value={form.cuenta_bancaria ?? ''} onChange={(e) => set('cuenta_bancaria', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Dirección predio</label><Input value={form.direccion_predio ?? ''} onChange={(e) => set('direccion_predio', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.estado} onChange={(e) => set('estado', e.target.value)}>{['BORRADOR','VIGENTE','POR_VENCER','VENCIDO','RESCINDIDO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+                              </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Predio / ubicación</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Dirección predio</label><Input value={form.direccion_predio ?? ''} onChange={(e) => set('direccion_predio', e.target.value)} /></div>
+                              </div>
+              </div>
+            </div>
+            )}
+
+            {step === 2 && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Vigencia y estado</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.estado} onChange={(e) => set('estado', e.target.value)}>{['BORRADOR','VIGENTE','POR_VENCER','VENCIDO','RESCINDIDO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
               <div><label className="block text-xs mb-1">Modalidad pago</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.modalidad_pago} onChange={(e) => set('modalidad_pago', e.target.value)}>{['MENSUAL','TRIMESTRAL','SEMESTRAL','ANUAL','GLOBAL'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
-              <div><label className="block text-xs mb-1">Forma de pago (pactada)</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.forma_pago ?? ''} onChange={(e) => set('forma_pago', e.target.value || null)}><option value="">(Sin definir)</option>{[['EFECTIVO','Efectivo'],['DEPOSITO_BANCARIO','Depósito bancario'],['CHEQUE','Cheque'],['TRANSFERENCIA','Transferencia'],['OTRO','Otro']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-              <div><label className="block text-xs mb-1">Detalle forma de pago</label><Input value={form.forma_pago_detalle ?? ''} onChange={(e) => set('forma_pago_detalle', e.target.value)} placeholder="Ej. depósito a cuenta / cheque a nombre de..." /></div>
-              <div><label className="block text-xs mb-1">Moneda</label>
+              <div><label className="block text-xs mb-1">Fecha inicio</label><Input type="date" value={form.fecha_inicio ?? ''} onChange={(e) => set('fecha_inicio', e.target.value)} /></div>
+              <div><label className="block text-xs mb-1">Fecha fin</label><Input type="date" value={form.fecha_fin ?? ''} onChange={(e) => set('fecha_fin', e.target.value)} /></div>
+              <div><label className="block text-xs mb-1">Vigencia (meses)</label><Input type="number" value={form.vigencia_meses ?? ''} onChange={(e) => set('vigencia_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
+              <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Monto y moneda</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Moneda</label>
                 <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.moneda ?? 'BOB'} onChange={(e) => { const m = e.target.value; set('moneda', m); if (m === 'USD' && !form.tipo_cambio_referencial && tipoCambio) set('tipo_cambio_referencial', tipoCambio); if (m === 'BOB') set('tipo_cambio_referencial', null); }}>
                   <option value="BOB">BOB (Bs)</option>
                   <option value="USD">USD ($us)</option>
@@ -194,18 +225,22 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 <div className="text-xs text-slate-600 dark:text-slate-300 flex items-end pb-2">Equivalente: <strong className="ml-1">{(form.monto * form.tipo_cambio_referencial).toFixed(2)} BOB</strong></div>
               )}
               <div><label className="block text-xs mb-1">Garantía (Bs)</label><Input type="number" value={form.garantia_monto ?? ''} onChange={(e) => set('garantia_monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
-              <div><label className="block text-xs mb-1">Vigencia (meses)</label><Input type="number" value={form.vigencia_meses ?? ''} onChange={(e) => set('vigencia_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
-              <div><label className="block text-xs mb-1">Reajuste</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.tipo_reajuste ?? 'NINGUNO'} onChange={(e) => set('tipo_reajuste', e.target.value)}><option value="NINGUNO">NINGUNO</option><option value="FIJO">FIJO</option><option value="IPC">IPC</option></select></div>
+              <div><label className="block text-xs mb-1">Forma de pago (pactada)</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.forma_pago ?? ''} onChange={(e) => set('forma_pago', e.target.value || null)}><option value="">(Sin definir)</option>{[['EFECTIVO','Efectivo'],['DEPOSITO_BANCARIO','Depósito bancario'],['CHEQUE','Cheque'],['TRANSFERENCIA','Transferencia'],['OTRO','Otro']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <div><label className="block text-xs mb-1">Detalle forma de pago</label><Input value={form.forma_pago_detalle ?? ''} onChange={(e) => set('forma_pago_detalle', e.target.value)} placeholder="Ej. depósito a cuenta / cheque a nombre de..." /></div>
+                              </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Reajuste</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+<div><label className="block text-xs mb-1">Reajuste</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.tipo_reajuste ?? 'NINGUNO'} onChange={(e) => set('tipo_reajuste', e.target.value)}><option value="NINGUNO">NINGUNO</option><option value="FIJO">FIJO</option><option value="IPC">IPC</option></select></div>
               <div><label className="block text-xs mb-1">Valor reajuste (%)</label><Input type="number" value={form.reajuste_valor ?? ''} onChange={(e) => set('reajuste_valor', e.target.value === '' ? null : Number(e.target.value))} /></div>
               <div><label className="block text-xs mb-1">Reajuste cada (meses)</label><Input type="number" value={form.reajuste_cada_meses ?? ''} onChange={(e) => set('reajuste_cada_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
-              <div><label className="block text-xs mb-1">Fecha inicio</label><Input type="date" value={form.fecha_inicio ?? ''} onChange={(e) => set('fecha_inicio', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Fecha fin</label><Input type="date" value={form.fecha_fin ?? ''} onChange={(e) => set('fecha_fin', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
-              <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
+                              </div>
+              </div>
             </div>
             )}
 
-            {step === 2 && (
+            {step === 3 && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-medium">Propietarios / representantes</label>
@@ -228,6 +263,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 </div>
               </div>
             )}
+
 
             {step === 4 && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -282,11 +318,8 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
           </table>
         </div>
 
-        {step === 3 && (
+        {step === 4 && pagosContrato && (
           <div className="rounded-xl border border-brand-200 dark:border-brand-800 p-4 space-y-3">
-            {!pagosContrato ? (
-              <div className="text-sm text-slate-500">Selecciona <strong>Pagos</strong> en un contrato de la lista para gestionar cronograma y obligaciones.</div>
-            ) : (<>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Pagos / obligaciones — {pagosContrato.propietario_nombre}</p>
@@ -334,7 +367,6 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 </tbody>
               </table>
             </div>
-            </>) }
           </div>
         )}
       </div>
