@@ -102,6 +102,8 @@ Route::middleware('operator')->group(function (): void {
     Route::patch('servidumbres/{contrato}', [ServidumbresController::class, 'update'])->middleware('permission:servitudes.manage');
     Route::post('servidumbres/{contrato}/generar-cronograma', [ServidumbresController::class, 'generarCronograma'])->middleware('permission:servitudes.manage');
     Route::post('servidumbres/{contrato}/aplicar-reajuste', [ServidumbresController::class, 'aplicarReajuste'])->middleware('permission:servitudes.manage');
+    Route::post('servidumbres/{contrato}/archivo', [ServidumbresController::class, 'uploadArchivo'])->middleware('permission:servitudes.manage');
+    Route::get('servidumbres/{contrato}/archivo', [ServidumbresController::class, 'downloadArchivo'])->middleware('permission:servitudes.view');
     Route::get('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'pagos'])->middleware('permission:servitudes.view');
     Route::post('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'storePago'])->middleware('permission:servitudes.payments');
     Route::patch('servidumbres/{contrato}/pagos/{pago}', [ServidumbresController::class, 'updatePago'])->middleware('permission:servitudes.payments');
