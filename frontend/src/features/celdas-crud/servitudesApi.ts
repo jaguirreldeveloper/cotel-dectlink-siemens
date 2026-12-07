@@ -135,3 +135,10 @@ export async function fetchResumenServidumbre(): Promise<{ resumen: Record<strin
   if (!res.ok) throw new Error(data.message || 'No se pudo cargar el resumen.');
   return { resumen: data.resumen ?? {}, por_vencer: data.por_vencer ?? [] };
 }
+
+export async function aplicarReajusteServidumbre(contratoId: number): Promise<string> {
+  const res = await apiFetch(`/api/servidumbres/${contratoId}/aplicar-reajuste`, { method: 'POST' });
+  const data = await res.json() as { message?: string };
+  if (!res.ok) throw new Error(data.message || 'No se pudo aplicar el reajuste.');
+  return data.message || 'Reajuste aplicado.';
+}

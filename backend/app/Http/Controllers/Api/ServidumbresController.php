@@ -165,6 +165,20 @@ class ServidumbresController extends Controller
         return response()->json(['message' => "Cronograma generado ($created pagos nuevos).", 'created' => $created]);
     }
 
+    public function aplicarReajuste(ContratoServidumbre $contrato): JsonResponse
+    {
+        $tipo = $contrato->tipo_reajuste ?? 'NINGUNO';
+        $valor = (float) ($contrato->reajuste_valor ?? 0);
+        $monto = (float) ($contrato->monto ?? 0);
+        if ($tipo === 'NINGUNO' || $valor <= 0 || $monto <= 0) {
+            return response()->json(['message' => 'No hay reajuste aplicable (define tipo y valor).'], 422);
+        }
+        $factor = 1 + ($valor / 100);
+        $nuevo = round($monto * $factor, 2);
+        $contrato->update(['monto' => $nuevo]);
+        return response()->json(['message' => "Reajuste aplicado. Nuevo monto: {$nuevo} {$contrato->moneda}", 'monto' => $nuevo, 'contrato' => $this->serialize($contrato->fresh(['celda']))]);
+    }
+
     /**
      * @return array<string, mixed>
      */
