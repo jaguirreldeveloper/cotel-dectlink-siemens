@@ -115,7 +115,7 @@ class ServidumbresController extends Controller
             'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
             'pagos_pendientes' => PagoServidumbre::where('estado', 'PENDIENTE')->count(),
             'pagos_atrasados' => PagoServidumbre::where('estado', 'ATRASADO')->count(),
-            'monto_mensual_vigente' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->sum('monto'),
+            'monto_mensual_vigente_bob' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->selectRaw("COALESCE(SUM(COALESCE(monto_bob_referencial, monto)),0) as total")->value('total'),
         ];
         $proximos = ContratoServidumbre::query()->with('celda:id,codigo,nombre')
             ->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])
@@ -157,11 +157,17 @@ class ServidumbresController extends Controller
             if ($exists) {
                 continue;
             }
+            $tc = $contrato->moneda === 'USD' ? ((float) ($contrato->tipo_cambio_referencial ?? TipoCambio::vigenteUsdBob()?->tasa ?? 0)) : null;
+            $montoBob = $contrato->moneda === 'USD'
+                ? (($tc && $contrato->monto !== null) ? round(((float) $contrato->monto) * $tc, 2) : null)
+                : ($contrato->monto !== null ? round((float) $contrato->monto, 2) : null);
             $contrato->pagos()->create([
                 'periodo' => $periodo,
                 'fecha_programada' => $fecha->toDateString(),
                 'monto' => $contrato->monto,
                 'moneda' => $contrato->moneda ?? 'BOB',
+                'tipo_cambio' => $tc ?: null,
+                'monto_bob' => $montoBob,
                 'estado' => $fecha->isPast() ? 'ATRASADO' : 'PENDIENTE',
             ]);
             $created++;
@@ -210,6 +216,26 @@ class ServidumbresController extends Controller
         return Storage::disk('local')->download($contrato->archivo_path, $contrato->archivo_nombre ?: 'contrato-servidumbre');
     }
 
+    public function tipoCambioVigente(): JsonResponse
+    {
+        $tc = TipoCambio::vigenteUsdBob();
+        return response()->json(['tipo_cambio' => $tc ? $this->serializeTipoCambio($tc) : null]);
+    }
+
+    public function storeTipoCambio(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'fecha' => ['required', 'date'],
+            'tasa' => ['required', 'numeric', 'min:0.000001'],
+            'fuente' => ['nullable', 'string', 'max:60'],
+        ]);
+        $tc = TipoCambio::updateOrCreate(
+            ['fecha' => $data['fecha'], 'moneda_origen' => 'USD', 'moneda_destino' => 'BOB'],
+            ['tasa' => $data['tasa'], 'fuente' => $data['fuente'] ?? 'MANUAL', 'activo' => true]
+        );
+        return response()->json(['message' => 'Tipo de cambio guardado.', 'tipo_cambio' => $this->serializeTipoCambio($tc)], 201);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -230,6 +256,7 @@ class ServidumbresController extends Controller
             'monto' => ['nullable', 'numeric', 'min:0'],
             'garantia_monto' => ['nullable', 'numeric', 'min:0'],
             'moneda' => ['nullable', 'string', 'max:10'],
+            'tipo_cambio_referencial' => ['nullable', 'numeric', 'min:0'],
             'modalidad_pago' => ['required', 'string', Rule::in(ContratoServidumbre::MODALIDADES)],
             'tipo_reajuste' => ['nullable', 'string', Rule::in(['NINGUNO', 'FIJO', 'IPC'])],
             'reajuste_valor' => ['nullable', 'numeric', 'min:0'],
@@ -241,7 +268,8 @@ class ServidumbresController extends Controller
             'documento_ref' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $data['moneda'] = $data['moneda'] ?? 'BOB';
+        $data['moneda'] = strtoupper((string) ($data['moneda'] ?? 'BOB'));
+        $data = $this->applyTipoCambioContrato($data);
 
         return $data;
     }
@@ -257,12 +285,58 @@ class ServidumbresController extends Controller
             'fecha_pago' => ['nullable', 'date'],
             'monto' => ['nullable', 'numeric', 'min:0'],
             'moneda' => ['nullable', 'string', 'max:10'],
+            'tipo_cambio' => ['nullable', 'numeric', 'min:0'],
             'estado' => ['required', 'string', Rule::in(PagoServidumbre::ESTADOS)],
             'comprobante' => ['nullable', 'string', 'max:120'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ]);
-        $data['moneda'] = $data['moneda'] ?? 'BOB';
+        $data['moneda'] = strtoupper((string) ($data['moneda'] ?? 'BOB'));
+        $data = $this->applyTipoCambioPago($data);
 
+        return $data;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function applyTipoCambioContrato(array $data): array
+    {
+        if (($data['moneda'] ?? 'BOB') === 'USD') {
+            $tc = isset($data['tipo_cambio_referencial']) && (float) $data['tipo_cambio_referencial'] > 0
+                ? (float) $data['tipo_cambio_referencial']
+                : (float) (TipoCambio::vigenteUsdBob()?->tasa ?? 0);
+            $data['tipo_cambio_referencial'] = $tc > 0 ? $tc : null;
+            $data['monto_bob_referencial'] = ($tc > 0 && isset($data['monto']) && $data['monto'] !== null)
+                ? round(((float) $data['monto']) * $tc, 2)
+                : null;
+        } else {
+            $data['moneda'] = 'BOB';
+            $data['tipo_cambio_referencial'] = null;
+            $data['monto_bob_referencial'] = isset($data['monto']) && $data['monto'] !== null ? round((float) $data['monto'], 2) : null;
+        }
+        return $data;
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function applyTipoCambioPago(array $data): array
+    {
+        if (($data['moneda'] ?? 'BOB') === 'USD') {
+            $tc = isset($data['tipo_cambio']) && (float) $data['tipo_cambio'] > 0
+                ? (float) $data['tipo_cambio']
+                : (float) (TipoCambio::vigenteUsdBob()?->tasa ?? 0);
+            $data['tipo_cambio'] = $tc > 0 ? $tc : null;
+            $data['monto_bob'] = ($tc > 0 && isset($data['monto']) && $data['monto'] !== null)
+                ? round(((float) $data['monto']) * $tc, 2)
+                : null;
+        } else {
+            $data['moneda'] = 'BOB';
+            $data['tipo_cambio'] = null;
+            $data['monto_bob'] = isset($data['monto']) && $data['monto'] !== null ? round((float) $data['monto'], 2) : null;
+        }
         return $data;
     }
 
@@ -299,6 +373,8 @@ class ServidumbresController extends Controller
             'monto' => $c->monto !== null ? (float) $c->monto : null,
             'garantia_monto' => $c->garantia_monto !== null ? (float) $c->garantia_monto : null,
             'moneda' => $c->moneda,
+            'tipo_cambio_referencial' => $c->tipo_cambio_referencial !== null ? (float) $c->tipo_cambio_referencial : null,
+            'monto_bob_referencial' => $c->monto_bob_referencial !== null ? (float) $c->monto_bob_referencial : null,
             'modalidad_pago' => $c->modalidad_pago,
             'tipo_reajuste' => $c->tipo_reajuste,
             'reajuste_valor' => $c->reajuste_valor !== null ? (float) $c->reajuste_valor : null,
@@ -332,9 +408,26 @@ class ServidumbresController extends Controller
             'fecha_pago' => $p->fecha_pago?->toDateString(),
             'monto' => $p->monto !== null ? (float) $p->monto : null,
             'moneda' => $p->moneda,
+            'tipo_cambio' => $p->tipo_cambio !== null ? (float) $p->tipo_cambio : null,
+            'monto_bob' => $p->monto_bob !== null ? (float) $p->monto_bob : null,
             'estado' => $p->estado,
             'comprobante' => $p->comprobante,
             'observaciones' => $p->observaciones,
+        ];
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function serializeTipoCambio(TipoCambio $tc): array
+    {
+        return [
+            'id' => $tc->id,
+            'fecha' => $tc->fecha?->toDateString(),
+            'moneda_origen' => $tc->moneda_origen,
+            'moneda_destino' => $tc->moneda_destino,
+            'tasa' => (float) $tc->tasa,
+            'fuente' => $tc->fuente,
         ];
     }
 }

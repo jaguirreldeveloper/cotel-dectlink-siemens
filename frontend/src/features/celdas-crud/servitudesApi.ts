@@ -22,6 +22,8 @@ export interface ContratoServidumbre {
   monto?: number | null;
   garantia_monto?: number | null;
   moneda?: string | null;
+  tipo_cambio_referencial?: number | null;
+  monto_bob_referencial?: number | null;
   modalidad_pago: ModalidadPago;
   tipo_reajuste?: 'NINGUNO' | 'FIJO' | 'IPC' | null;
   reajuste_valor?: number | null;
@@ -53,6 +55,7 @@ export interface ContratoServidumbreInput {
   monto?: number | null;
   garantia_monto?: number | null;
   moneda?: string | null;
+  tipo_cambio_referencial?: number | null;
   modalidad_pago: ModalidadPago;
   tipo_reajuste?: 'NINGUNO' | 'FIJO' | 'IPC' | null;
   reajuste_valor?: number | null;
@@ -72,6 +75,8 @@ export interface PagoServidumbre {
   fecha_pago?: string | null;
   monto?: number | null;
   moneda?: string | null;
+  tipo_cambio?: number | null;
+  monto_bob?: number | null;
   estado: EstadoPago;
   comprobante?: string | null;
   observaciones?: string | null;
@@ -83,6 +88,7 @@ export interface PagoServidumbreInput {
   fecha_pago?: string | null;
   monto?: number | null;
   moneda?: string | null;
+  tipo_cambio?: number | null;
   estado: EstadoPago;
   comprobante?: string | null;
   observaciones?: string | null;
@@ -144,6 +150,34 @@ export async function aplicarReajusteServidumbre(contratoId: number): Promise<st
   if (!res.ok) throw new Error(data.message || 'No se pudo aplicar el reajuste.');
   return data.message || 'Reajuste aplicado.';
 }
+
+export interface TipoCambio {
+  id: number;
+  fecha: string;
+  moneda_origen: string;
+  moneda_destino: string;
+  tasa: number;
+  fuente?: string | null;
+}
+
+export async function fetchTipoCambioVigente(): Promise<TipoCambio | null> {
+  const res = await apiFetch('/api/servidumbres/tipo-cambio/vigente');
+  const data = await res.json() as { tipo_cambio?: TipoCambio | null };
+  if (!res.ok) return null;
+  return data.tipo_cambio ?? null;
+}
+
+export async function saveTipoCambio(input: { fecha: string; tasa: number; fuente?: string }): Promise<TipoCambio> {
+  const res = await apiFetch('/api/servidumbres/tipo-cambio', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json() as { tipo_cambio?: TipoCambio; message?: string };
+  if (!res.ok || !data.tipo_cambio) throw new Error(data.message || 'No se pudo guardar el tipo de cambio.');
+  return data.tipo_cambio;
+}
+
 
 export async function uploadArchivoServidumbre(contratoId: number, file: File): Promise<ContratoServidumbre> {
   const form = new FormData();

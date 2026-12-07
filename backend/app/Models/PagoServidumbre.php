@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'fecha_pago',
     'monto',
     'moneda',
+    'tipo_cambio',
+    'monto_bob',
     'estado',
     'comprobante',
     'observaciones',
@@ -29,6 +31,8 @@ class PagoServidumbre extends Model
             'fecha_programada' => 'date',
             'fecha_pago' => 'date',
             'monto' => 'decimal:2',
+            'tipo_cambio' => 'decimal:6',
+            'monto_bob' => 'decimal:2',
         ];
     }
 

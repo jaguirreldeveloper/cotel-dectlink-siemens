@@ -98,6 +98,8 @@ Route::middleware('operator')->group(function (): void {
 
     Route::get('servidumbres', [ServidumbresController::class, 'index'])->middleware('permission:servitudes.view');
     Route::get('servidumbres/resumen', [ServidumbresController::class, 'resumen'])->middleware('permission:servitudes.view');
+    Route::get('servidumbres/tipo-cambio/vigente', [ServidumbresController::class, 'tipoCambioVigente'])->middleware('permission:servitudes.view');
+    Route::post('servidumbres/tipo-cambio', [ServidumbresController::class, 'storeTipoCambio'])->middleware('permission:servitudes.manage');
     Route::post('servidumbres', [ServidumbresController::class, 'store'])->middleware('permission:servitudes.manage');
     Route::patch('servidumbres/{contrato}', [ServidumbresController::class, 'update'])->middleware('permission:servitudes.manage');
     Route::post('servidumbres/{contrato}/generar-cronograma', [ServidumbresController::class, 'generarCronograma'])->middleware('permission:servitudes.manage');
