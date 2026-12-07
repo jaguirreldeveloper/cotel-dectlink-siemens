@@ -195,7 +195,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[var(--app-bg)] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         {/* Brand panel */}
         <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 lg:border-b-0 lg:border-r bg-white dark:bg-[#0b1220] px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between">
@@ -255,7 +255,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
         </section>
 
         {/* Form panel */}
-        <section className="px-6 py-10 sm:px-10 lg:px-14 flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <section className="px-6 py-10 sm:px-10 lg:px-14 flex items-center justify-center bg-[var(--app-bg)] dark:bg-slate-950">
           <div className="w-full max-w-md">
             <div className="mb-8">
               <p className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-700 dark:text-brand-400">COTEL DECTlink</p>
