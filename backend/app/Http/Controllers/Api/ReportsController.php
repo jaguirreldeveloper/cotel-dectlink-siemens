@@ -314,4 +314,23 @@ class ReportsController extends Controller
             default => $estado,
         };
     }
+
+    public function servidumbresPdf(Request $request): \Illuminate\Http\Response
+    {
+        $items = ContratoServidumbre::query()->with('celda:id,codigo,nombre')->orderBy('fecha_fin')->limit(1000)->get();
+        $resumen = [
+            'vigentes' => ContratoServidumbre::where('estado', 'VIGENTE')->count(),
+            'por_vencer_30' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(30)->endOfDay()])->count(),
+            'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
+            'monto_mensual_vigente' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->sum('monto'),
+        ];
+        $pdf = \App\Services\Pdf\CotelPdfService::make('pdf.reports.servidumbres', [
+            'titulo' => 'Reporte de Servidumbre y Contratos',
+            'subtitulo' => 'Celdas RFP - propietarios, vigencia y pagos',
+            'generadoPor' => $request->user()?->nombre ?? $request->user()?->email ?? 'Sistema',
+            'resumen' => $resumen,
+            'items' => $items,
+        ], 'reporte-servidumbres.pdf');
+        return $pdf->toResponse($request);
+    }
 }

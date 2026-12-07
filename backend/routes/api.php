@@ -94,10 +94,13 @@ Route::middleware('operator')->group(function (): void {
     Route::get('reports/celdas/pdf', [ReportsController::class, 'celdasPdf'])->middleware('permission:reports.view');
     Route::get('reports/abonados/pdf', [ReportsController::class, 'abonadosPdf'])->middleware('permission:reports.view');
     Route::get('reports/auditoria/pdf', [ReportsController::class, 'auditoriaPdf'])->middleware('permission:reports.view');
+    Route::get('reports/servidumbres/pdf', [ReportsController::class, 'servidumbresPdf'])->middleware('permission:reports.view');
 
     Route::get('servidumbres', [ServidumbresController::class, 'index'])->middleware('permission:servitudes.view');
+    Route::get('servidumbres/resumen', [ServidumbresController::class, 'resumen'])->middleware('permission:servitudes.view');
     Route::post('servidumbres', [ServidumbresController::class, 'store'])->middleware('permission:servitudes.manage');
     Route::patch('servidumbres/{contrato}', [ServidumbresController::class, 'update'])->middleware('permission:servitudes.manage');
+    Route::post('servidumbres/{contrato}/generar-cronograma', [ServidumbresController::class, 'generarCronograma'])->middleware('permission:servitudes.manage');
     Route::get('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'pagos'])->middleware('permission:servitudes.view');
     Route::post('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'storePago'])->middleware('permission:servitudes.payments');
     Route::patch('servidumbres/{contrato}/pagos/{pago}', [ServidumbresController::class, 'updatePago'])->middleware('permission:servitudes.payments');
