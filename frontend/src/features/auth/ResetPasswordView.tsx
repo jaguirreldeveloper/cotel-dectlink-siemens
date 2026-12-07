@@ -64,10 +64,10 @@ export function ResetPasswordView() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center px-6 py-10">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-between gap-4 mb-8">
-          <Link to="/acceso" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+          <Link to="/acceso" className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Volver al acceso
           </Link>
@@ -79,8 +79,8 @@ export function ResetPasswordView() {
             <Radio className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-white font-bold tracking-tight">COTEL R.L.</p>
-            <p className="text-xs text-slate-400">Siemens DECTlink</p>
+            <p className="text-slate-950 dark:text-white font-bold tracking-tight">COTEL R.L.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Siemens DECTlink</p>
           </div>
         </div>
 
@@ -88,32 +88,31 @@ export function ResetPasswordView() {
         <p className="mt-2 text-sm text-slate-400">Define una nueva contrase?a para tu cuenta.</p>
 
         {!token && (
-          <div className="mt-6 p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200 text-sm">
+          <div className="mt-6 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-sm">
             El enlace no incluye token. Solicita un nuevo enlace desde la pantalla de acceso.
           </div>
         )}
 
-        {error && <div className="mt-6 p-3 rounded-lg bg-rose-950/40 border border-rose-800/60 text-rose-200 text-sm" role="alert">{error}</div>}
-        {message && <div className="mt-6 p-3 rounded-lg bg-emerald-950/40 border border-emerald-800/60 text-emerald-200 text-sm">{message}</div>}
+        {error && <div className="mt-6 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-200 text-sm" role="alert">{error}</div>}
+        {message && <div className="mt-6 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-200 text-sm">{message}</div>}
 
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="reset-email" className="block text-sm font-medium text-slate-200 mb-1.5">Correo</label>
+            <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Correo</label>
             <Input id="reset-email" dark type="email" icon={Mail} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
           </div>
           <div>
             <label htmlFor="reset-password" className="block text-sm font-medium text-slate-200 mb-1.5">Nueva contrase?a</label>
             <Input
               id="reset-password"
-              dark
-              type={showPassword ? 'text' : 'password'}
+                            type={showPassword ? 'text' : 'password'}
               icon={Lock}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
               required
               trailing={
-                <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-slate-400 hover:text-slate-200" aria-label={showPassword ? 'Ocultar contrase?a' : 'Mostrar contrase?a'}>
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label={showPassword ? 'Ocultar contrase?a' : 'Mostrar contrase?a'}>
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               }
