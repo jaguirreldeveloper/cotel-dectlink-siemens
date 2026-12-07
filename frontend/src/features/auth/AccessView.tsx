@@ -99,11 +99,11 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   };
 
   const forgotMailto = buildMailto(
-    'Solicitud de restablecimiento de contrase?a - COTEL DECTlink',
+    'Solicitud de restablecimiento de contraseña - COTEL DECTlink',
     [
       'Hola equipo de sistemas,',
       '',
-      'Solicito el restablecimiento de mi contrase?a para el sistema COTEL DECTlink / Planta Externa.',
+      'Solicito el restablecimiento de mi contraseña para el sistema COTEL DECTlink / Planta Externa.',
       '',
       `Correo de la cuenta: ${forgotEmail.trim() || '(completar)'}`,
       `Fecha: ${new Date().toLocaleString('es-BO')}`,
@@ -128,7 +128,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
         body: JSON.stringify({ email: value }),
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
-      setForgotNotice(data.message || (res.ok ? 'Si el correo est? registrado, recibir?s un enlace para restablecer tu contrase?a.' : 'No se pudo procesar la solicitud.'));
+      setForgotNotice(data.message || (res.ok ? 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.' : 'No se pudo procesar la solicitud.'));
     } catch {
       setForgotNotice('No se pudo comunicar con el servidor. Puedes usar la opci?n de correo como alternativa.');
     } finally {
@@ -141,7 +141,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
       await navigator.clipboard.writeText(text);
       onDone('Solicitud copiada al portapapeles.');
     } catch {
-      onDone('No se pudo copiar autom?ticamente. Usa el bot?n de correo.');
+      onDone('No se pudo copiar automáticamente. Usa el botón de correo.');
     }
   };
 
@@ -371,11 +371,11 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
       <Modal
         isOpen={forgotOpen}
         onClose={() => setForgotOpen(false)}
-        title="Restablecer contrase?a"
+        title="Restablecer contraseña"
         panelClassName="max-w-lg p-6"
       >
         <form onSubmit={submitForgotPassword} className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
-          <p>Ingresa tu correo corporativo. Si la cuenta existe, recibir?s un enlace para restablecer tu contrase?a.</p>
+          <p>Ingresa tu correo corporativo. Si la cuenta existe, recibirás un enlace para restablecer tu contraseña.</p>
           <div>
             <label htmlFor="forgot-email" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">Correo de tu cuenta</label>
             <Input id="forgot-email" type="email" icon={Mail} value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} placeholder="nombre.apellido@cotel.bo" autoComplete="username" />
