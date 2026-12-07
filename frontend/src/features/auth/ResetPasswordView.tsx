@@ -26,7 +26,7 @@ export function ResetPasswordView() {
     setError(null);
     setMessage(null);
     if (!token) {
-      setError('El enlace no es v?lido. Solicita uno nuevo.');
+      setError('El enlace no es válido. Solicita uno nuevo.');
       return;
     }
     if (!email.trim() || !password || !passwordConfirmation) {
@@ -34,7 +34,7 @@ export function ResetPasswordView() {
       return;
     }
     if (password !== passwordConfirmation) {
-      setError('La confirmaci?n de contrase?a no coincide.');
+      setError('La confirmación de contraseña no coincide.');
       return;
     }
     setLoading(true);
@@ -51,10 +51,10 @@ export function ResetPasswordView() {
       });
       const data = (await res.json().catch(() => ({}))) as { message?: string };
       if (!res.ok) {
-        setError(data.message || 'No se pudo restablecer la contrase?a.');
+        setError(data.message || 'No se pudo restablecer la contraseña.');
         return;
       }
-      setMessage(data.message || 'Contrase?a actualizada. Ya puedes iniciar sesi?n.');
+      setMessage(data.message || 'Contraseña actualizada. Ya puedes iniciar sesión.');
       setTimeout(() => navigate('/acceso', { replace: true }), 1500);
     } catch {
       setError('No se pudo comunicar con el servidor.');
@@ -84,8 +84,8 @@ export function ResetPasswordView() {
           </div>
         </div>
 
-        <h1 className="text-2xl font-bold text-white tracking-tight">Restablecer contrase?a</h1>
-        <p className="mt-2 text-sm text-slate-400">Define una nueva contrase?a para tu cuenta.</p>
+        <h1 className="text-2xl font-bold text-white tracking-tight">Restablecer contraseña</h1>
+        <p className="mt-2 text-sm text-slate-400">Define una nueva contraseña para tu cuenta.</p>
 
         {!token && (
           <div className="mt-6 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-sm">
@@ -102,7 +102,7 @@ export function ResetPasswordView() {
             <Input id="reset-email" dark type="email" icon={Mail} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
           </div>
           <div>
-            <label htmlFor="reset-password" className="block text-sm font-medium text-slate-200 mb-1.5">Nueva contrase?a</label>
+            <label htmlFor="reset-password" className="block text-sm font-medium text-slate-200 mb-1.5">Nueva contraseña</label>
             <Input
               id="reset-password"
                             type={showPassword ? 'text' : 'password'}
@@ -112,18 +112,18 @@ export function ResetPasswordView() {
               autoComplete="new-password"
               required
               trailing={
-                <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label={showPassword ? 'Ocultar contrase?a' : 'Mostrar contrase?a'}>
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200" aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               }
             />
           </div>
           <div>
-            <label htmlFor="reset-password2" className="block text-sm font-medium text-slate-200 mb-1.5">Confirmar contrase?a</label>
+            <label htmlFor="reset-password2" className="block text-sm font-medium text-slate-200 mb-1.5">Confirmar contraseña</label>
             <Input id="reset-password2" dark type={showPassword ? 'text' : 'password'} icon={Lock} value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} autoComplete="new-password" required />
           </div>
           <Button type="submit" variant="primary" size="lg" className="w-full justify-center" disabled={loading || !token}>
-            {loading ? 'Guardando?' : 'Actualizar contrase?a'}
+            {loading ? 'Guardando…' : 'Actualizar contraseña'}
           </Button>
         </form>
       </div>

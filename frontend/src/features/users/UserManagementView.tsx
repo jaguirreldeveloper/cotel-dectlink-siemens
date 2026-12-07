@@ -686,7 +686,7 @@ export function UserManagementView({ currentOperador }: UserManagementViewProps)
           <div className="p-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-white">Solicitudes de acceso</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Revisa solicitudes enviadas desde la pantalla de acceso. Aprobar aqu? no crea la cuenta autom?ticamente; crea o habilita el operador en la pesta?a Operadores.</p>
+              <p className="text-xs text-slate-400 mt-0.5">Revisa solicitudes enviadas desde la pantalla de acceso. Aprobar aquí no crea la cuenta automáticamente; crea o habilita el operador en la pestaña Operadores.</p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => void loadSolicitudes()} icon={RefreshCw} disabled={loadingSolicitudes}>
               {loadingSolicitudes ? 'Cargando?' : 'Actualizar'}

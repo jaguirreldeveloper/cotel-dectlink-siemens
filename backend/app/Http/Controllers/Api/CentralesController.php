@@ -10,9 +10,9 @@ use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 /**
- * CRUD de centrales telefÃ³nicas (madres) de planta externa.
+ * CRUD de centrales telefónicas (madres) de planta externa.
  *
- * @OA\Tag(name="Infraestructura", description="JerarquÃ­a Central â†’ Subcentral â†’ Shelter â†’ Armario y celdas (RFP)")
+ * @OA\Tag(name="Infraestructura", description="Jerarquía Central → Subcentral → Shelter → Armario y celdas (RFP)")
  */
 class CentralesController extends InfraestructuraBaseController
 {
@@ -99,7 +99,7 @@ class CentralesController extends InfraestructuraBaseController
         new OA\Property(property: 'observacion', type: 'string', nullable: true),
     ]))]
     #[OA\Response(response: 201, description: 'Central creada')]
-    #[OA\Response(response: 422, description: 'ValidaciÃ³n fallida')]
+    #[OA\Response(response: 422, description: 'Validación fallida')]
     public function store(Request $request): JsonResponse
     {
         return parent::store($request);
@@ -115,7 +115,7 @@ class CentralesController extends InfraestructuraBaseController
         return parent::update($request, $id);
     }
 
-    /** Baja lÃ³gica de central (activo=false). */
+    /** Baja lógica de central (activo=false). */
     #[\Override]
     #[OA\Post(path: '/api/centrales/{central}/deactivate', tags: ['Infraestructura'], summary: 'Desactivar central (SUPERADMIN/ADMIN)')]
     #[OA\Parameter(name: 'central', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))]
@@ -125,7 +125,7 @@ class CentralesController extends InfraestructuraBaseController
         return parent::deactivate($request, $id);
     }
 
-    /** Borrado fÃ­sico de central (exclusivo SUPERADMIN). */
+    /** Borrado físico de central (exclusivo SUPERADMIN). */
     #[\Override]
     #[OA\Delete(path: '/api/centrales/{central}', tags: ['Infraestructura'], summary: 'Eliminar central (solo SUPERADMIN)')]
     #[OA\Parameter(name: 'central', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))]
