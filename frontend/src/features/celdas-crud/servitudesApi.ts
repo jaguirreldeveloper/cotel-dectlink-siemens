@@ -3,6 +3,19 @@ import { apiFetch } from '@/shared/utils/apiFetch';
 export type EstadoServidumbre = 'BORRADOR' | 'VIGENTE' | 'POR_VENCER' | 'VENCIDO' | 'RESCINDIDO';
 export type ModalidadPago = 'MENSUAL' | 'TRIMESTRAL' | 'SEMESTRAL' | 'ANUAL' | 'GLOBAL';
 export type EstadoPago = 'PENDIENTE' | 'PAGADO' | 'ATRASADO';
+export type FormaPago = 'EFECTIVO' | 'DEPOSITO_BANCARIO' | 'CHEQUE' | 'TRANSFERENCIA' | 'OTRO';
+export type RolPropietario = 'TITULAR' | 'COTITULAR' | 'REPRESENTANTE' | 'CONTACTO';
+
+export interface PropietarioServidumbre {
+  id?: number;
+  nombre: string;
+  documento?: string | null;
+  contacto?: string | null;
+  participacion_pct?: number | null;
+  rol?: RolPropietario;
+  es_principal?: boolean;
+  observaciones?: string | null;
+}
 
 export interface ContratoServidumbre {
   id: number;
@@ -25,6 +38,8 @@ export interface ContratoServidumbre {
   tipo_cambio_referencial?: number | null;
   monto_bob_referencial?: number | null;
   modalidad_pago: ModalidadPago;
+  forma_pago?: FormaPago | null;
+  forma_pago_detalle?: string | null;
   tipo_reajuste?: 'NINGUNO' | 'FIJO' | 'IPC' | null;
   reajuste_valor?: number | null;
   reajuste_cada_meses?: number | null;
@@ -33,6 +48,8 @@ export interface ContratoServidumbre {
   ultimo_pago?: string | null;
   observaciones?: string | null;
   documento_ref?: string | null;
+  propietarios?: PropietarioServidumbre[];
+  propietarios_count?: number | null;
   archivo_nombre?: string | null;
   tiene_archivo?: boolean;
   dias_para_vencer?: number | null;
@@ -57,6 +74,8 @@ export interface ContratoServidumbreInput {
   moneda?: string | null;
   tipo_cambio_referencial?: number | null;
   modalidad_pago: ModalidadPago;
+  forma_pago?: FormaPago | null;
+  forma_pago_detalle?: string | null;
   tipo_reajuste?: 'NINGUNO' | 'FIJO' | 'IPC' | null;
   reajuste_valor?: number | null;
   reajuste_cada_meses?: number | null;
@@ -65,6 +84,7 @@ export interface ContratoServidumbreInput {
   ultimo_pago?: string | null;
   observaciones?: string | null;
   documento_ref?: string | null;
+  propietarios?: PropietarioServidumbre[];
 }
 
 export interface PagoServidumbre {
@@ -78,6 +98,15 @@ export interface PagoServidumbre {
   tipo_cambio?: number | null;
   monto_bob?: number | null;
   estado: EstadoPago;
+  metodo_pago?: FormaPago | null;
+  referencia_pago?: string | null;
+  banco_pago?: string | null;
+  beneficiario_nombre?: string | null;
+  beneficiario_documento?: string | null;
+  pago_con_poder?: boolean;
+  poder_representante_nombre?: string | null;
+  poder_representante_documento?: string | null;
+  poder_referencia?: string | null;
   comprobante?: string | null;
   observaciones?: string | null;
 }
@@ -90,6 +119,15 @@ export interface PagoServidumbreInput {
   moneda?: string | null;
   tipo_cambio?: number | null;
   estado: EstadoPago;
+  metodo_pago?: FormaPago | null;
+  referencia_pago?: string | null;
+  banco_pago?: string | null;
+  beneficiario_nombre?: string | null;
+  beneficiario_documento?: string | null;
+  pago_con_poder?: boolean;
+  poder_representante_nombre?: string | null;
+  poder_representante_documento?: string | null;
+  poder_referencia?: string | null;
   comprobante?: string | null;
   observaciones?: string | null;
 }

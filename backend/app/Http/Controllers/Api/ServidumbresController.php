@@ -15,7 +15,7 @@ class ServidumbresController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = ContratoServidumbre::query()
-            ->with(['celda:id,codigo,nombre'])
+            ->with(['celda:id,codigo,nombre', 'propietarios'])
             ->withCount([
                 'pagos as pagos_pendientes_count' => fn ($q) => $q->where('estado', 'PENDIENTE'),
                 'pagos as pagos_atrasados_count' => fn ($q) => $q->where('estado', 'ATRASADO'),
@@ -59,9 +59,11 @@ class ServidumbresController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request);
+        $propietarios = $this->validatedPropietarios($request);
         $this->assertCeldaExists($data['id_celda']);
         $contrato = ContratoServidumbre::create($data);
-        $contrato->load('celda:id,codigo,nombre');
+        $this->syncPropietarios($contrato, $propietarios);
+        $contrato->load(['celda:id,codigo,nombre', 'propietarios']);
 
         return response()->json(['message' => 'Contrato de servidumbre creado.', 'contrato' => $this->serialize($contrato)], 201);
     }
@@ -69,9 +71,11 @@ class ServidumbresController extends Controller
     public function update(Request $request, ContratoServidumbre $contrato): JsonResponse
     {
         $data = $this->validated($request, $contrato->id);
+        $propietarios = $this->validatedPropietarios($request);
         $this->assertCeldaExists($data['id_celda']);
         $contrato->update($data);
-        $contrato->load('celda:id,codigo,nombre');
+        $this->syncPropietarios($contrato, $propietarios);
+        $contrato->load(['celda:id,codigo,nombre', 'propietarios']);
 
         return response()->json(['message' => 'Contrato de servidumbre actualizado.', 'contrato' => $this->serialize($contrato)]);
     }
@@ -266,6 +270,8 @@ class ServidumbresController extends Controller
             'moneda' => ['nullable', 'string', 'max:10'],
             'tipo_cambio_referencial' => ['nullable', 'numeric', 'min:0'],
             'modalidad_pago' => ['required', 'string', Rule::in(ContratoServidumbre::MODALIDADES)],
+            'forma_pago' => ['nullable', 'string', Rule::in(['EFECTIVO', 'DEPOSITO_BANCARIO', 'CHEQUE', 'TRANSFERENCIA', 'OTRO'])],
+            'forma_pago_detalle' => ['nullable', 'string', 'max:255'],
             'tipo_reajuste' => ['nullable', 'string', Rule::in(['NINGUNO', 'FIJO', 'IPC'])],
             'reajuste_valor' => ['nullable', 'numeric', 'min:0'],
             'reajuste_cada_meses' => ['nullable', 'integer', 'min:1', 'max:120'],
@@ -295,9 +301,19 @@ class ServidumbresController extends Controller
             'moneda' => ['nullable', 'string', 'max:10'],
             'tipo_cambio' => ['nullable', 'numeric', 'min:0'],
             'estado' => ['required', 'string', Rule::in(PagoServidumbre::ESTADOS)],
+            'metodo_pago' => ['nullable', 'string', Rule::in(['EFECTIVO', 'DEPOSITO_BANCARIO', 'CHEQUE', 'TRANSFERENCIA', 'OTRO'])],
+            'referencia_pago' => ['nullable', 'string', 'max:120'],
+            'banco_pago' => ['nullable', 'string', 'max:120'],
+            'beneficiario_nombre' => ['nullable', 'string', 'max:160'],
+            'beneficiario_documento' => ['nullable', 'string', 'max:40'],
+            'pago_con_poder' => ['nullable', 'boolean'],
+            'poder_representante_nombre' => ['nullable', 'string', 'max:160'],
+            'poder_representante_documento' => ['nullable', 'string', 'max:40'],
+            'poder_referencia' => ['nullable', 'string', 'max:120'],
             'comprobante' => ['nullable', 'string', 'max:120'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
         ]);
+        $data['pago_con_poder'] = (bool) ($data['pago_con_poder'] ?? false);
         $data['moneda'] = strtoupper((string) ($data['moneda'] ?? 'BOB'));
         $data = $this->applyTipoCambioPago($data);
 
@@ -354,6 +370,64 @@ class ServidumbresController extends Controller
     }
 
     /**
+     * @return array<int, array<string,mixed>>
+     */
+    private function validatedPropietarios(Request $request): array
+    {
+        $items = $request->validate([
+            'propietarios' => ['nullable', 'array'],
+            'propietarios.*.nombre' => ['required_with:propietarios', 'string', 'max:160'],
+            'propietarios.*.documento' => ['nullable', 'string', 'max:40'],
+            'propietarios.*.contacto' => ['nullable', 'string', 'max:120'],
+            'propietarios.*.participacion_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'propietarios.*.rol' => ['nullable', 'string', Rule::in(['TITULAR', 'COTITULAR', 'REPRESENTANTE', 'CONTACTO'])],
+            'propietarios.*.es_principal' => ['nullable', 'boolean'],
+            'propietarios.*.observaciones' => ['nullable', 'string', 'max:1000'],
+        ]);
+        return $items['propietarios'] ?? [];
+    }
+
+    /**
+     * @param array<int, array<string,mixed>> $propietarios
+     */
+    private function syncPropietarios(ContratoServidumbre $contrato, array $propietarios): void
+    {
+        if (empty($propietarios)) {
+            // compatibilidad: crear titular principal desde campos del contrato
+            $contrato->propietarios()->delete();
+            $contrato->propietarios()->create([
+                'nombre' => $contrato->propietario_nombre,
+                'documento' => $contrato->propietario_documento,
+                'contacto' => $contrato->propietario_contacto,
+                'rol' => 'TITULAR',
+                'es_principal' => true,
+            ]);
+            return;
+        }
+        $contrato->propietarios()->delete();
+        $hasPrincipal = collect($propietarios)->contains(fn ($p) => (bool) ($p['es_principal'] ?? false));
+        foreach ($propietarios as $i => $p) {
+            $contrato->propietarios()->create([
+                'nombre' => $p['nombre'],
+                'documento' => $p['documento'] ?? null,
+                'contacto' => $p['contacto'] ?? null,
+                'participacion_pct' => $p['participacion_pct'] ?? null,
+                'rol' => $p['rol'] ?? 'TITULAR',
+                'es_principal' => (bool) ($p['es_principal'] ?? false) || (! $hasPrincipal && $i === 0),
+                'observaciones' => $p['observaciones'] ?? null,
+            ]);
+        }
+        $principal = $contrato->propietarios()->where('es_principal', true)->first() ?? $contrato->propietarios()->first();
+        if ($principal) {
+            $contrato->update([
+                'propietario_nombre' => $principal->nombre,
+                'propietario_documento' => $principal->documento,
+                'propietario_contacto' => $principal->contacto,
+            ]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function serialize(ContratoServidumbre $c): array
@@ -384,6 +458,8 @@ class ServidumbresController extends Controller
             'tipo_cambio_referencial' => $c->tipo_cambio_referencial !== null ? (float) $c->tipo_cambio_referencial : null,
             'monto_bob_referencial' => $c->monto_bob_referencial !== null ? (float) $c->monto_bob_referencial : null,
             'modalidad_pago' => $c->modalidad_pago,
+            'forma_pago' => $c->forma_pago,
+            'forma_pago_detalle' => $c->forma_pago_detalle,
             'tipo_reajuste' => $c->tipo_reajuste,
             'reajuste_valor' => $c->reajuste_valor !== null ? (float) $c->reajuste_valor : null,
             'reajuste_cada_meses' => $c->reajuste_cada_meses,
@@ -393,6 +469,17 @@ class ServidumbresController extends Controller
             'ultimo_pago' => $c->ultimo_pago?->toDateString(),
             'observaciones' => $c->observaciones,
             'documento_ref' => $c->documento_ref,
+            'propietarios' => $c->relationLoaded('propietarios') ? $c->propietarios->map(fn ($p) => [
+                'id' => $p->id,
+                'nombre' => $p->nombre,
+                'documento' => $p->documento,
+                'contacto' => $p->contacto,
+                'participacion_pct' => $p->participacion_pct !== null ? (float) $p->participacion_pct : null,
+                'rol' => $p->rol,
+                'es_principal' => (bool) $p->es_principal,
+                'observaciones' => $p->observaciones,
+            ])->values() : [],
+            'propietarios_count' => $c->relationLoaded('propietarios') ? $c->propietarios->count() : null,
             'archivo_nombre' => $c->archivo_nombre,
             'tiene_archivo' => (bool) $c->archivo_path,
             'dias_para_vencer' => $diasParaVencer,

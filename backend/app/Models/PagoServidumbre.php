@@ -16,6 +16,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'tipo_cambio',
     'monto_bob',
     'estado',
+    'metodo_pago',
+    'referencia_pago',
+    'banco_pago',
+    'beneficiario_nombre',
+    'beneficiario_documento',
+    'pago_con_poder',
+    'poder_representante_nombre',
+    'poder_representante_documento',
+    'poder_referencia',
     'comprobante',
     'observaciones',
 ])]
@@ -33,6 +42,7 @@ class PagoServidumbre extends Model
             'monto' => 'decimal:2',
             'tipo_cambio' => 'decimal:6',
             'monto_bob' => 'decimal:2',
+            'pago_con_poder' => 'boolean',
         ];
     }
 
