@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'tipo_cambio_referencial',
     'monto_bob_referencial',
     'modalidad_pago',
+    'forma_pago',
+    'forma_pago_detalle',
     'tipo_reajuste',
     'reajuste_valor',
     'reajuste_cada_meses',
@@ -75,5 +77,10 @@ class ContratoServidumbre extends Model
     public function pagos(): HasMany
     {
         return $this->hasMany(PagoServidumbre::class, 'contrato_servidumbre_id');
+    }
+
+    public function propietarios(): HasMany
+    {
+        return $this->hasMany(ContratoServidumbrePropietario::class, 'contrato_servidumbre_id');
     }
 }

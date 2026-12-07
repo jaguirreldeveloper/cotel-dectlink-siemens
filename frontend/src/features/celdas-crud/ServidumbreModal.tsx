@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { aplicarReajusteServidumbre, downloadArchivoServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, fetchTipoCambioVigente, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, saveTipoCambio, uploadArchivoServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
+import { aplicarReajusteServidumbre, downloadArchivoServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, fetchTipoCambioVigente, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, saveTipoCambio, uploadArchivoServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput, type PropietarioServidumbre } from './servitudesApi';
 
 interface Props {
   isOpen: boolean;
@@ -15,11 +15,12 @@ interface Props {
 const empty = (idCelda: number): ContratoServidumbreInput => ({
   id_celda: idCelda, propietario_nombre: '', propietario_documento: '', propietario_contacto: '', cuenta_bancaria: '', banco: '', direccion_predio: '',
   estado: 'VIGENTE', fecha_inicio: '', fecha_fin: '', vigencia_meses: null, monto: null, garantia_monto: null, moneda: 'BOB', tipo_cambio_referencial: null,
-  modalidad_pago: 'MENSUAL', tipo_reajuste: 'NINGUNO', reajuste_valor: null, reajuste_cada_meses: null, dia_pago: null, proximo_pago: '', ultimo_pago: '', observaciones: '', documento_ref: '',
+  modalidad_pago: 'MENSUAL', forma_pago: null, forma_pago_detalle: '', tipo_reajuste: 'NINGUNO', reajuste_valor: null, reajuste_cada_meses: null, dia_pago: null, proximo_pago: '', ultimo_pago: '', observaciones: '', documento_ref: '',
+  propietarios: [{ nombre: '', documento: '', contacto: '', rol: 'TITULAR', es_principal: true, participacion_pct: null, observaciones: '' }],
 });
 
 const emptyPago = (monto?: number | null, moneda?: string | null, tipoCambio?: number | null): PagoServidumbreInput => ({
-  periodo: '', fecha_programada: '', fecha_pago: '', monto: monto ?? null, moneda: moneda ?? 'BOB', tipo_cambio: tipoCambio ?? null, estado: 'PENDIENTE', comprobante: '', observaciones: '',
+  periodo: '', fecha_programada: '', fecha_pago: '', monto: monto ?? null, moneda: moneda ?? 'BOB', tipo_cambio: tipoCambio ?? null, estado: 'PENDIENTE', metodo_pago: null, referencia_pago: '', banco_pago: '', beneficiario_nombre: '', beneficiario_documento: '', pago_con_poder: false, poder_representante_nombre: '', poder_representante_documento: '', poder_referencia: '', comprobante: '', observaciones: '',
 });
 
 export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: Props) {
@@ -59,8 +60,9 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
     setForm({
       id_celda: c.id_celda, propietario_nombre: c.propietario_nombre, propietario_documento: c.propietario_documento ?? '', propietario_contacto: c.propietario_contacto ?? '',
       cuenta_bancaria: c.cuenta_bancaria ?? '', banco: c.banco ?? '', direccion_predio: c.direccion_predio ?? '', estado: c.estado, fecha_inicio: c.fecha_inicio ?? '', fecha_fin: c.fecha_fin ?? '', vigencia_meses: c.vigencia_meses ?? null,
-      monto: c.monto ?? null, garantia_monto: c.garantia_monto ?? null, moneda: c.moneda ?? 'BOB', tipo_cambio_referencial: c.tipo_cambio_referencial ?? null, modalidad_pago: c.modalidad_pago, tipo_reajuste: c.tipo_reajuste ?? 'NINGUNO', reajuste_valor: c.reajuste_valor ?? null, reajuste_cada_meses: c.reajuste_cada_meses ?? null, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
+      monto: c.monto ?? null, garantia_monto: c.garantia_monto ?? null, moneda: c.moneda ?? 'BOB', tipo_cambio_referencial: c.tipo_cambio_referencial ?? null, modalidad_pago: c.modalidad_pago, forma_pago: c.forma_pago ?? null, forma_pago_detalle: c.forma_pago_detalle ?? '', tipo_reajuste: c.tipo_reajuste ?? 'NINGUNO', reajuste_valor: c.reajuste_valor ?? null, reajuste_cada_meses: c.reajuste_cada_meses ?? null, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
       observaciones: c.observaciones ?? '', documento_ref: c.documento_ref ?? '',
+      propietarios: (c.propietarios && c.propietarios.length > 0 ? c.propietarios : [{ nombre: c.propietario_nombre, documento: c.propietario_documento ?? '', contacto: c.propietario_contacto ?? '', rol: 'TITULAR', es_principal: true }]) as PropietarioServidumbre[],
     });
   };
 
@@ -130,6 +132,8 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Dirección predio</label><Input value={form.direccion_predio ?? ''} onChange={(e) => set('direccion_predio', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.estado} onChange={(e) => set('estado', e.target.value)}>{['BORRADOR','VIGENTE','POR_VENCER','VENCIDO','RESCINDIDO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
               <div><label className="block text-xs mb-1">Modalidad pago</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.modalidad_pago} onChange={(e) => set('modalidad_pago', e.target.value)}>{['MENSUAL','TRIMESTRAL','SEMESTRAL','ANUAL','GLOBAL'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+              <div><label className="block text-xs mb-1">Forma de pago (pactada)</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.forma_pago ?? ''} onChange={(e) => set('forma_pago', e.target.value || null)}><option value="">(Sin definir)</option>{[['EFECTIVO','Efectivo'],['DEPOSITO_BANCARIO','Depósito bancario'],['CHEQUE','Cheque'],['TRANSFERENCIA','Transferencia'],['OTRO','Otro']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+              <div><label className="block text-xs mb-1">Detalle forma de pago</label><Input value={form.forma_pago_detalle ?? ''} onChange={(e) => set('forma_pago_detalle', e.target.value)} placeholder="Ej. depósito a cuenta / cheque a nombre de..." /></div>
               <div><label className="block text-xs mb-1">Moneda</label>
                 <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.moneda ?? 'BOB'} onChange={(e) => { const m = e.target.value; set('moneda', m); if (m === 'USD' && !form.tipo_cambio_referencial && tipoCambio) set('tipo_cambio_referencial', tipoCambio); if (m === 'BOB') set('tipo_cambio_referencial', null); }}>
                   <option value="BOB">BOB (Bs)</option>
@@ -152,6 +156,27 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Fecha fin</label><Input type="date" value={form.fecha_fin ?? ''} onChange={(e) => set('fecha_fin', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
+              <div className="sm:col-span-2 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-medium">Propietarios / representantes</label>
+                  {canManage && <Button size="sm" variant="ghost" onClick={() => setForm((p) => p ? ({ ...p, propietarios: [...(p.propietarios ?? []), { nombre: '', documento: '', contacto: '', rol: 'COTITULAR', es_principal: false, participacion_pct: null, observaciones: '' }] }) : p)}>+ Agregar</Button>}
+                </div>
+                <div className="space-y-2">
+                  {(form.propietarios ?? []).map((p, idx) => (
+                    <div key={idx} className="grid gap-2 sm:grid-cols-6 border border-slate-200 dark:border-slate-700 rounded-lg p-2">
+                      <div className="sm:col-span-2"><Input placeholder="Nombre *" value={p.nombre} onChange={(e) => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).map((x,i)=> i===idx?{...x,nombre:e.target.value}:x)}) : f)} /></div>
+                      <div><Input placeholder="CI/NIT" value={p.documento ?? ''} onChange={(e) => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).map((x,i)=> i===idx?{...x,documento:e.target.value}:x)}) : f)} /></div>
+                      <div><Input placeholder="Contacto" value={p.contacto ?? ''} onChange={(e) => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).map((x,i)=> i===idx?{...x,contacto:e.target.value}:x)}) : f)} /></div>
+                      <div><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-2 text-xs" value={p.rol ?? 'TITULAR'} onChange={(e) => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).map((x,i)=> i===idx?{...x,rol:e.target.value as PropietarioServidumbre['rol']}:x)}) : f)}>{['TITULAR','COTITULAR','REPRESENTANTE','CONTACTO'].map(r => <option key={r} value={r}>{r}</option>)}</select></div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <label className="inline-flex items-center gap-1"><input type="checkbox" checked={!!p.es_principal} onChange={(e) => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).map((x,i)=> ({...x, es_principal: i===idx ? e.target.checked : (e.target.checked ? false : x.es_principal)}))}) : f)} /> Principal</label>
+                        {canManage && (form.propietarios?.length ?? 0) > 1 && <button type="button" className="text-rose-500" onClick={() => setForm((f)=> f ? ({...f, propietarios:(f.propietarios??[]).filter((_,i)=>i!==idx)}) : f)}>Quitar</button>}
+                      </div>
+                    </div>
+                  ))}
+                  {(form.propietarios ?? []).length === 0 && <p className="text-xs text-slate-500">Sin propietarios registrados (se usará el propietario principal del contrato).</p>}
+                </div>
+              </div>
               <div className="sm:col-span-2"><label className="block text-xs mb-1">Observaciones</label><textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" rows={2} value={form.observaciones ?? ''} onChange={(e) => set('observaciones', e.target.value)} /></div>
               <div className="sm:col-span-2"><label className="block text-xs mb-1">Archivo contrato (PDF/JPG/PNG)</label>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -177,7 +202,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               : items.length === 0 ? <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-500">Sin contratos registrados.</td></tr>
               : items.map((c) => (
                 <tr key={c.id}>
-                  <td className="px-3 py-2"><div className="font-medium text-slate-800 dark:text-slate-100">{c.propietario_nombre}</div><div className="text-xs text-slate-500">{c.propietario_documento || '—'}{(c.pagos_pendientes_count || c.pagos_atrasados_count) ? ` · Pend:${c.pagos_pendientes_count ?? 0} Atr:${c.pagos_atrasados_count ?? 0}` : ''}</div></td>
+                  <td className="px-3 py-2"><div className="font-medium text-slate-800 dark:text-slate-100">{c.propietario_nombre}{(c.propietarios_count ?? (c.propietarios?.length ?? 0)) > 1 ? <span className="ml-1 text-[10px] text-slate-500">(+{(c.propietarios_count ?? (c.propietarios?.length ?? 1)) - 1})</span> : null}</div><div className="text-xs text-slate-500">{c.propietario_documento || '—'}{c.forma_pago ? ` · ${c.forma_pago}` : ''}{(c.pagos_pendientes_count || c.pagos_atrasados_count) ? ` · Pend:${c.pagos_pendientes_count ?? 0} Atr:${c.pagos_atrasados_count ?? 0}` : ''}</div></td>
                   <td className="px-3 py-2">{c.modalidad_pago}</td>
                   <td className="px-3 py-2">{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}{c.moneda === 'USD' && c.monto_bob_referencial != null ? <div className="text-[10px] text-slate-500">= {c.monto_bob_referencial} BOB (TC {c.tipo_cambio_referencial ?? '—'})</div> : null}</td>
                   <td className="px-3 py-2 text-xs">{c.fecha_inicio || '—'} → {c.fecha_fin || '—'}{typeof c.dias_para_vencer === 'number' ? <div className={c.dias_para_vencer < 0 ? 'text-rose-500' : c.dias_para_vencer <= 30 ? 'text-amber-500' : c.dias_para_vencer <= 90 ? 'text-amber-400' : 'text-slate-500'}>{c.dias_para_vencer < 0 ? `Vencido hace ${Math.abs(c.dias_para_vencer)} días` : `Vence en ${c.dias_para_vencer} días`}</div> : null}</td>
@@ -205,6 +230,17 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 <div><label className="block text-xs mb-1">Fecha pago</label><Input type="date" value={pagoForm.fecha_pago ?? ''} onChange={(e) => setP('fecha_pago', e.target.value)} /></div>
                 <div><label className="block text-xs mb-1">Monto</label><Input type="number" value={pagoForm.monto ?? ''} onChange={(e) => setP('monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
                 <div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={pagoForm.estado} onChange={(e) => setP('estado', e.target.value)}>{['PENDIENTE','PAGADO','ATRASADO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
+                <div><label className="block text-xs mb-1">Método de pago</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={pagoForm.metodo_pago ?? ''} onChange={(e) => setP('metodo_pago', e.target.value || null)}><option value="">(Sin definir)</option>{[['EFECTIVO','Efectivo'],['DEPOSITO_BANCARIO','Depósito bancario'],['CHEQUE','Cheque'],['TRANSFERENCIA','Transferencia'],['OTRO','Otro']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                <div><label className="block text-xs mb-1">Referencia (depósito/cheque/trx)</label><Input value={pagoForm.referencia_pago ?? ''} onChange={(e) => setP('referencia_pago', e.target.value)} /></div>
+                <div><label className="block text-xs mb-1">Banco (pago)</label><Input value={pagoForm.banco_pago ?? ''} onChange={(e) => setP('banco_pago', e.target.value)} /></div>
+                <div><label className="block text-xs mb-1">Beneficiario (quien cobró)</label><Input value={pagoForm.beneficiario_nombre ?? ''} onChange={(e) => setP('beneficiario_nombre', e.target.value)} /></div>
+                <div><label className="block text-xs mb-1">CI/NIT beneficiario</label><Input value={pagoForm.beneficiario_documento ?? ''} onChange={(e) => setP('beneficiario_documento', e.target.value)} /></div>
+                <div className="flex items-end pb-2"><label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={!!pagoForm.pago_con_poder} onChange={(e) => setP('pago_con_poder', e.target.checked)} /> Pago con poder de representación</label></div>
+                {pagoForm.pago_con_poder && (<>
+                  <div><label className="block text-xs mb-1">Representante (nombre)</label><Input value={pagoForm.poder_representante_nombre ?? ''} onChange={(e) => setP('poder_representante_nombre', e.target.value)} /></div>
+                  <div><label className="block text-xs mb-1">Representante (CI/NIT)</label><Input value={pagoForm.poder_representante_documento ?? ''} onChange={(e) => setP('poder_representante_documento', e.target.value)} /></div>
+                  <div><label className="block text-xs mb-1">Nro/Ref. poder</label><Input value={pagoForm.poder_referencia ?? ''} onChange={(e) => setP('poder_referencia', e.target.value)} /></div>
+                </>)}
                 <div><label className="block text-xs mb-1">Comprobante</label><Input value={pagoForm.comprobante ?? ''} onChange={(e) => setP('comprobante', e.target.value)} /></div>
                 <div className="sm:col-span-3 flex gap-2 justify-end"><Button variant="secondary" onClick={() => { setPagoForm(null); setEditingPagoId(null); }}>Cancelar</Button><Button variant="primary" onClick={() => void savePago()}>Guardar pago</Button></div>
               </div>
@@ -221,7 +257,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                       <td className="px-2 py-2 text-center">{p.monto != null ? `${p.monto} ${p.moneda ?? 'BOB'}` : '—'}{p.moneda === 'USD' && p.monto_bob != null ? <div className="text-[10px] text-slate-500">= {p.monto_bob} BOB</div> : null}</td>
                       <td className="px-2 py-2 text-center"><span className={`px-2 py-0.5 rounded-full font-semibold ${p.estado === 'PAGADO' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : p.estado === 'ATRASADO' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}`}>{p.estado}</span></td>
                       <td className="px-2 py-2">{p.comprobante || '—'}</td>
-                      <td className="px-2 py-2 text-right">{canManage && <Button size="sm" variant="ghost" onClick={() => { setEditingPagoId(p.id); setPagoForm({ periodo: p.periodo ?? '', fecha_programada: p.fecha_programada ?? '', fecha_pago: p.fecha_pago ?? '', monto: p.monto ?? null, moneda: p.moneda ?? 'BOB', tipo_cambio: p.tipo_cambio ?? null, estado: p.estado, comprobante: p.comprobante ?? '', observaciones: p.observaciones ?? '' }); }}>Editar</Button>}</td>
+                      <td className="px-2 py-2 text-right">{canManage && <Button size="sm" variant="ghost" onClick={() => { setEditingPagoId(p.id); setPagoForm({ periodo: p.periodo ?? '', fecha_programada: p.fecha_programada ?? '', fecha_pago: p.fecha_pago ?? '', monto: p.monto ?? null, moneda: p.moneda ?? 'BOB', tipo_cambio: p.tipo_cambio ?? null, estado: p.estado, metodo_pago: p.metodo_pago ?? null, referencia_pago: p.referencia_pago ?? '', banco_pago: p.banco_pago ?? '', beneficiario_nombre: p.beneficiario_nombre ?? '', beneficiario_documento: p.beneficiario_documento ?? '', pago_con_poder: !!p.pago_con_poder, poder_representante_nombre: p.poder_representante_nombre ?? '', poder_representante_documento: p.poder_representante_documento ?? '', poder_referencia: p.poder_referencia ?? '', comprobante: p.comprobante ?? '', observaciones: p.observaciones ?? '' }); }}>Editar</Button>}</td>
                     </tr>
                   ))}
                 </tbody>
