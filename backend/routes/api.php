@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\OperadoresController;
 use App\Http\Controllers\Api\PadronCargasController;
 use App\Http\Controllers\Api\PortalController;
 use App\Http\Controllers\Api\ReportsController;
+use App\Http\Controllers\Api\ServidumbresController;
 use App\Http\Controllers\Api\SheltersController;
 use App\Http\Controllers\Api\SubcentralesController;
 use App\Http\Controllers\Api\SubscribersController;
@@ -93,6 +94,10 @@ Route::middleware('operator')->group(function (): void {
     Route::get('reports/celdas/pdf', [ReportsController::class, 'celdasPdf'])->middleware('permission:reports.view');
     Route::get('reports/abonados/pdf', [ReportsController::class, 'abonadosPdf'])->middleware('permission:reports.view');
     Route::get('reports/auditoria/pdf', [ReportsController::class, 'auditoriaPdf'])->middleware('permission:reports.view');
+
+    Route::get('servidumbres', [ServidumbresController::class, 'index'])->middleware('permission:servitudes.view');
+    Route::post('servidumbres', [ServidumbresController::class, 'store'])->middleware('permission:servitudes.manage');
+    Route::patch('servidumbres/{contrato}', [ServidumbresController::class, 'update'])->middleware('permission:servitudes.manage');
 
     // Metadatos de base de datos
     Route::get('database/status', [DatabaseController::class, 'status']);

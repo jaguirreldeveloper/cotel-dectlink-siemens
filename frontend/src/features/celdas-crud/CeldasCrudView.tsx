@@ -35,6 +35,7 @@ import { CeldasLoteModal } from './CeldasLoteModal';
 import { useCeldasFilters } from './CeldasFiltersContext';
 import { CeldaActions } from './CeldaActions';
 import { CambiarEstadoModal } from './CambiarEstadoModal';
+import { ServidumbreModal } from './ServidumbreModal';
 import {
   ESTADOS_CELDA,
   ESTADOS_ENERGIA,
@@ -238,6 +239,7 @@ export function CeldasCrudView({
   const [loteOpen, setLoteOpen] = useState(false);
   const [zonas, setZonas] = useState<ZonaDTO[]>([]);
   const [estadoModalCelda, setEstadoModalCelda] = useState<CeldaCrud | null>(null);
+  const [servidumbreCelda, setServidumbreCelda] = useState<CeldaCrud | null>(null);
   const [celdaImprimir, setCeldaImprimir] = useState<CeldaCrud | null>(null);
   const [vistaImprimir, setVistaImprimir] = useState(false);
   const esSuperadmin = operador?.role === 'SUPERADMIN';
@@ -943,6 +945,7 @@ export function CeldasCrudView({
                         onImprimir={() => { setVistaImprimir(false); setCeldaImprimir(c); setTimeout(() => window.print(), 200); }}
                         onPdf={() => void descargarFichaPdf(c)}
                         onHistorial={() => setDetalleId(c.id)}
+                        onServidumbre={() => setServidumbreCelda(c)}
                         onCambiarEstado={() => setEstadoModalCelda(c)}
                         onBaja={() => setEstadoModalCelda(c)}
                         onEliminar={() => setPendienteEliminar(c)}
@@ -1157,6 +1160,7 @@ export function CeldasCrudView({
                       }}
                       onPdf={() => void descargarFichaPdf(c)}
                       onHistorial={() => setDetalleId(c.id)}
+                      onServidumbre={() => setServidumbreCelda(c)}
                       onCambiarEstado={() => setEstadoModalCelda(c)}
                       onBaja={() => setEstadoModalCelda(c)}
                       onEliminar={() => setPendienteEliminar(c)}

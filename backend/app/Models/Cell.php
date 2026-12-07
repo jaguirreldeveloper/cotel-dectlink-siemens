@@ -107,6 +107,11 @@ class Cell extends Model
         return $this->belongsTo(Subcentral::class, 'id_subcentral');
     }
 
+    public function contratosServidumbre(): HasMany
+    {
+        return $this->hasMany(ContratoServidumbre::class, 'id_celda');
+    }
+
     /** Zona/carril de planta externa a la que sirve esta RFP. */
     public function zona(): BelongsTo
     {
