@@ -5,7 +5,7 @@ import type { EnrichedSubscriberRecord } from '@/entities/subscriber/types';
 import { PrintReportFooter, PrintReportRunningHeader } from '@/shared/ui/PrintReport';
 import { formatAuditDateTime, formatDateTime } from '@/shared/utils/datetime';
 import { apiFetch } from '@/shared/utils/apiFetch';
-import { fetchAuditLogsForReport, fetchCellsForReport, type CellReportRow } from './api';
+import { fetchAuditLogsForReport, fetchCellsForReport, fetchServidumbresForReport, type CellReportRow, type ServidumbreReportRow } from './api';
 import type { AuditLogRow, ReportType } from './types';
 
 interface ReportsViewProps {
@@ -37,6 +37,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [cells, setCells] = useState<CellReportRow[]>([]);
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
+  const [servidumbres, setServidumbres] = useState<ServidumbreReportRow[]>([]);
   const [vistaCeldas, setVistaCeldas] = useState<'general' | 'tecnica'>('general');
 
   // Filtros celdas
@@ -65,6 +66,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
     try {
       if (reportType === 'celdas') setCells(await fetchCellsForReport());
       if (reportType === 'auditoria') setLogs(await fetchAuditLogsForReport());
+      if (reportType === 'servidumbres') setServidumbres(await fetchServidumbresForReport());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar datos del reporte');
     } finally {
@@ -191,7 +193,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
         ? [auDesde && `Desde: ${auDesde}`, auHasta && `Hasta: ${auHasta}`, auTecnico && `Técnico: ${auTecnico}`, auBusqueda && `Búsqueda: ${auBusqueda}`].filter(Boolean).join(' · ') || 'Sin filtros'
         : 'Resumen general de contratos de servidumbre';
 
-  const totalFilas = tipo === 'celdas' ? celdasFiltradas.length : tipo === 'abonados' ? abonadosFiltrados.length : tipo === 'auditoria' ? logsFiltrados.length : 0;
+  const totalFilas = tipo === 'celdas' ? celdasFiltradas.length : tipo === 'abonados' ? abonadosFiltrados.length : tipo === 'auditoria' ? logsFiltrados.length : servidumbres.length;
 
   return (
     <div className='space-y-4'>
@@ -304,6 +306,30 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
                 </tbody>
               </table>
             )}
+
+            {tipo === 'servidumbres' && (
+              <table className='w-full text-sm min-w-[980px]'>
+                <thead className='bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-500'>
+                  <tr>{['Celda','Propietario','Modalidad','Monto','Inicio','Fin','Días','Pagos','Estado'].map(h => <th key={h} className='px-3 py-2 text-left font-semibold whitespace-nowrap'>{h}</th>)}</tr>
+                </thead>
+                <tbody className='divide-y divide-slate-200 dark:divide-slate-800'>
+                  {servidumbres.map((c) => (
+                    <tr key={c.id} className='hover:bg-slate-50 dark:hover:bg-slate-800/40'>
+                      <td className='px-3 py-2 whitespace-nowrap'>{c.celda_codigo ?? c.id_celda}{c.celda_nombre ? ` - ${c.celda_nombre}` : ''}</td>
+                      <td className='px-3 py-2'>{c.propietario_nombre}</td>
+                      <td className='px-3 py-2'>{c.modalidad_pago}</td>
+                      <td className='px-3 py-2 whitespace-nowrap'>{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}</td>
+                      <td className='px-3 py-2 whitespace-nowrap'>{c.fecha_inicio ?? '—'}</td>
+                      <td className='px-3 py-2 whitespace-nowrap'>{c.fecha_fin ?? '—'}</td>
+                      <td className={`px-3 py-2 whitespace-nowrap ${typeof c.dias_para_vencer === 'number' && c.dias_para_vencer < 0 ? 'text-rose-600' : typeof c.dias_para_vencer === 'number' && c.dias_para_vencer <= 30 ? 'text-amber-600' : ''}`}>{typeof c.dias_para_vencer === 'number' ? c.dias_para_vencer : '—'}</td>
+                      <td className='px-3 py-2 whitespace-nowrap'>P:{c.pagos_pendientes_count ?? 0} / A:{c.pagos_atrasados_count ?? 0}</td>
+                      <td className='px-3 py-2'>{c.estado}</td>
+                    </tr>
+                  ))}
+                  {!loading && servidumbres.length === 0 && <tr><td colSpan={9} className='px-3 py-6 text-center text-slate-500'>Sin contratos de servidumbre.</td></tr>}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       </section>
@@ -366,6 +392,19 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
           </table>
         )}
 
+
+        {tipo === 'servidumbres' && (
+          <table className='w-full text-[10px] border-collapse'>
+            <thead><tr className='border-b border-slate-400'>{['#','Celda','Propietario','Modalidad','Monto','Inicio','Fin','Días','Pend/Atras','Estado'].map(h => <th key={h} className='text-left py-1 pr-2 font-semibold text-slate-700'>{h}</th>)}</tr></thead>
+            <tbody>
+              {servidumbres.map((c, idx) => (
+                <tr key={c.id} className='border-b border-slate-200 align-top print-avoid-break'>
+                  {[idx + 1, c.celda_codigo ?? c.id_celda, c.propietario_nombre, c.modalidad_pago, c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—', c.fecha_inicio ?? '—', c.fecha_fin ?? '—', c.dias_para_vencer ?? '—', `${c.pagos_pendientes_count ?? 0}/${c.pagos_atrasados_count ?? 0}`, c.estado].map((v, i) => <td key={i} className='py-1 pr-2'>{String(v)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         <PrintReportFooter user={operador?.email} />
       </section>
     </div>
