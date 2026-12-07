@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 import { ArrowRight, MapPinned, Radio, ShieldCheck, Workflow } from 'lucide-react';
 
 interface LandingViewProps {
@@ -54,10 +55,11 @@ export function LandingView({ onEnterDemo }: LandingViewProps) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={onEnterDemo} className="hidden sm:inline-flex text-sm text-slate-600 hover:text-slate-950 px-3 py-2">
+            <button type="button" onClick={onEnterDemo} className="hidden sm:inline-flex text-sm text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-3 py-2">
               Modo consulta
             </button>
-            <Link to="/acceso" className="inline-flex items-center gap-2 rounded-lg bg-slate-950 text-white px-4 py-2.5 text-sm font-medium hover:bg-slate-800 transition-colors">
+            <ThemeToggle />
+            <Link to="/acceso" className="inline-flex items-center gap-2 rounded-lg bg-slate-950 dark:bg-brand-600 text-white px-4 py-2.5 text-sm font-medium hover:bg-slate-800 dark:hover:bg-brand-500 transition-colors">
               Ingresar
               <ArrowRight className="w-4 h-4" />
             </Link>
@@ -72,7 +74,7 @@ export function LandingView({ onEnterDemo }: LandingViewProps) {
             <h1 className="mt-5 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-950 leading-[0.98] max-w-3xl">
               La red inalámbrica fija, bajo control operativo.
             </h1>
-            <p className="mt-6 text-lg text-slate-600 max-w-2xl leading-relaxed">
+            <p className="mt-6 text-lg text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
               Sistema COTEL DECTlink para gestionar padrón, celdas RFP, cobertura y trabajo de campo en el área de servicio de El Alto y el altiplano.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -80,11 +82,11 @@ export function LandingView({ onEnterDemo }: LandingViewProps) {
                 Ingresar al sistema
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <button type="button" onClick={onEnterDemo} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+              <button type="button" onClick={onEnterDemo} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-5 py-3 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 Ver en modo consulta
               </button>
             </div>
-            <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
+            <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500 dark:text-slate-400">
               <span>1880–1900 MHz</span>
               <span className="text-slate-300" aria-hidden="true">/</span>
               <span>Siemens DECTlink WLL</span>
