@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('servidumbre:actualizar-estados')->dailyAt('06:00');
+Schedule::command('servidumbre:sync-tipo-cambio')->dailyAt('08:00');
