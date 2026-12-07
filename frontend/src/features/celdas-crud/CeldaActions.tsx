@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ClipboardList, Eye, FileDown, MoreHorizontal, Pencil, Power, Printer, Trash2 } from 'lucide-react';
+import { ClipboardList, Eye, FileDown, Handshake, MoreHorizontal, Pencil, Power, Printer, Trash2 } from 'lucide-react';
 import type { CeldaCrud } from './types';
 
 interface CeldaActionsProps {
@@ -12,6 +12,7 @@ interface CeldaActionsProps {
   onImprimir: () => void;
   onPdf: () => void;
   onHistorial: () => void;
+  onServidumbre: () => void;
   onCambiarEstado: () => void;
   onBaja: () => void;
   onEliminar: () => void;
@@ -33,6 +34,7 @@ export function CeldaActions({
   onImprimir,
   onPdf,
   onHistorial,
+  onServidumbre,
   onCambiarEstado,
   onBaja,
   onEliminar,
@@ -150,6 +152,9 @@ export function CeldaActions({
         >
           <button type='button' role='menuitem' onClick={ejecutar(onHistorial)} className={item}>
             <ClipboardList className='w-3.5 h-3.5 shrink-0 text-brand-500' /> Ver historial / estados
+          </button>
+          <button type='button' role='menuitem' onClick={ejecutar(onServidumbre)} className={item}>
+            <Handshake className='w-3.5 h-3.5 shrink-0 text-emerald-500' /> Servidumbre / contrato
           </button>
           <button type='button' role='menuitem' onClick={ejecutar(onCambiarEstado)} disabled={!puedeEditar} className={item}>
             <Power className='w-3.5 h-3.5 shrink-0 text-amber-500' /> Cambiar estado

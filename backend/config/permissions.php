@@ -217,6 +217,29 @@ return [
             ],
         ],
         [
+            'categoria' => 'Servidumbre & Contratos',
+            'permisos' => [
+                [
+                    'clave' => 'servitudes.view',
+                    'descripcion' => 'Consulta de contratos de servidumbre',
+                    'detalle' => 'Ver contratos, propietarios, vigencia y montos asociados a celdas.',
+                    'roles' => [Operador::ROLE_SUPERADMIN, Operador::ROLE_ADMIN, Operador::ROLE_SUPERVISOR, Operador::ROLE_GERENTE_AREA, Operador::ROLE_JEFE_DEPARTAMENTO],
+                ],
+                [
+                    'clave' => 'servitudes.manage',
+                    'descripcion' => 'Gestión de contratos de servidumbre',
+                    'detalle' => 'Crear, editar y cambiar estado de contratos/pagos de servidumbre.',
+                    'roles' => [Operador::ROLE_SUPERADMIN, Operador::ROLE_ADMIN],
+                ],
+                [
+                    'clave' => 'servitudes.payments',
+                    'descripcion' => 'Registro de pagos de servidumbre',
+                    'detalle' => 'Registrar pagos, comprobantes y estado de obligaciones.',
+                    'roles' => [Operador::ROLE_SUPERADMIN, Operador::ROLE_ADMIN],
+                ],
+            ],
+        ],
+        [
             'categoria' => 'Base de Datos, Seguridad & Portal',
             'permisos' => [
                 [
