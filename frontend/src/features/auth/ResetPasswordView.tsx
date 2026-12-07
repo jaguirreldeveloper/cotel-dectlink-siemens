@@ -64,7 +64,7 @@ export function ResetPasswordView() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center px-6 py-10">
+    <div className="min-h-screen bg-[var(--app-bg)] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-between gap-4 mb-8">
           <Link to="/acceso" className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">

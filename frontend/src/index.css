@@ -7,6 +7,33 @@
 
 /* Affordance de acciones: Tailwind v4 no aplica cursor-pointer por defecto a <button>. */
 @layer base {
+  :root {
+    --app-bg: #f6f7f9;
+    --app-surface: #ffffff;
+    --app-surface-muted: #f1f4f8;
+    --app-border: #d9e1ea;
+    --app-text: #16202b;
+    --app-text-muted: #5b6775;
+  }
+
+  .dark {
+    --app-bg: #0f172a;
+    --app-surface: #0f1a2a;
+    --app-surface-muted: #162338;
+    --app-border: #243246;
+    --app-text: #e5edf5;
+    --app-text-muted: #9fb0c3;
+  }
+
+  html, body, #root {
+    min-height: 100%;
+  }
+
+  body {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+
   button:not(:disabled):not([aria-disabled='true']),
   [role='button']:not(:disabled):not([aria-disabled='true']),
   [role='menuitem']:not(:disabled):not([aria-disabled='true']) {

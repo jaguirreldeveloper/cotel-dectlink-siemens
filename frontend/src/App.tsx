@@ -369,7 +369,7 @@ export default function App() {
     <CeldasFiltersProvider>
     <GisFiltersProvider>
     <ErrorBoundary>
-      <div className='min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans print:min-h-0 print:h-auto print:bg-white print:text-slate-900'>
+      <div className='min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans print:min-h-0 print:h-auto print:bg-white print:text-slate-900'>
         {sessionWarning && !auth.isDemoMode && (
           <div className="print:hidden fixed bottom-4 right-4 z-[80] max-w-sm rounded-xl border border-amber-400/40 bg-slate-900 text-slate-100 shadow-2xl p-4">
             <p className="text-sm font-semibold text-amber-300">Tu sesión está por vencer</p>
