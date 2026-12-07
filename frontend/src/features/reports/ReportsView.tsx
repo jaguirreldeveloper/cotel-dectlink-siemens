@@ -17,6 +17,7 @@ const REPORTES: Array<{ id: ReportType; label: string; description: string }> = 
   { id: 'celdas', label: 'Celdas RFP (filtrado)', description: 'Listado general/técnico de celdas con filtros y totales.' },
   { id: 'abonados', label: 'Abonados (filtrado)', description: 'Padrón de abonados filtrado por zona, celda, estado y búsqueda.' },
   { id: 'auditoria', label: 'Auditoría', description: 'Bitácora de operaciones con filtros por fecha, técnico y texto.' },
+  { id: 'servidumbres', label: 'Servidumbres / Contratos', description: 'Contratos de servidumbre por celda, vigencia, montos y estado de pagos.' },
 ];
 
 const ETIQUETA_ESTADO: Record<string, string> = {
@@ -159,7 +160,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
         if (aCelda) params.set('celda', aCelda);
         if (aEstado) params.set('estado', aEstado);
         if (aBusqueda.trim()) params.set('busqueda', aBusqueda.trim());
-      } else {
+      } else if (tipo === 'auditoria') {
         if (auDesde) params.set('desde', auDesde);
         if (auHasta) params.set('hasta', auHasta);
         if (auTecnico.trim()) params.set('tecnico', auTecnico.trim());
@@ -186,9 +187,11 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
     ? [cEstado && `Estado: ${ETIQUETA_ESTADO[cEstado] ?? cEstado}`, cEnergia && `Energía: ${ETIQUETA_ENERGIA[cEnergia] ?? cEnergia}`, cMunicipio && `Municipio: ${cMunicipio}`, cBusqueda && `Búsqueda: ${cBusqueda}`, `Vista: ${vistaCeldas}`].filter(Boolean).join(' · ') || 'Sin filtros'
     : tipo === 'abonados'
       ? [aZona && `Zona: ${aZona}`, aCelda && `Celda: ${aCelda}`, aEstado && `Estado: ${aEstado}`, aBusqueda && `Búsqueda: ${aBusqueda}`].filter(Boolean).join(' · ') || 'Sin filtros'
-      : [auDesde && `Desde: ${auDesde}`, auHasta && `Hasta: ${auHasta}`, auTecnico && `Técnico: ${auTecnico}`, auBusqueda && `Búsqueda: ${auBusqueda}`].filter(Boolean).join(' · ') || 'Sin filtros';
+      : tipo === 'auditoria'
+        ? [auDesde && `Desde: ${auDesde}`, auHasta && `Hasta: ${auHasta}`, auTecnico && `Técnico: ${auTecnico}`, auBusqueda && `Búsqueda: ${auBusqueda}`].filter(Boolean).join(' · ') || 'Sin filtros'
+        : 'Resumen general de contratos de servidumbre';
 
-  const totalFilas = tipo === 'celdas' ? celdasFiltradas.length : tipo === 'abonados' ? abonadosFiltrados.length : logsFiltrados.length;
+  const totalFilas = tipo === 'celdas' ? celdasFiltradas.length : tipo === 'abonados' ? abonadosFiltrados.length : tipo === 'auditoria' ? logsFiltrados.length : 0;
 
   return (
     <div className='space-y-4'>
