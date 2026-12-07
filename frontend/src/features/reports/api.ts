@@ -31,3 +31,28 @@ export async function fetchAuditLogsForReport(): Promise<AuditLogRow[]> {
   if (!res.ok) throw new Error('No se pudo cargar la auditoría para el reporte');
   return (await res.json()) as AuditLogRow[];
 }
+
+export interface ServidumbreReportRow {
+  id: number;
+  id_celda: number;
+  celda_codigo?: string | null;
+  celda_nombre?: string | null;
+  propietario_nombre: string;
+  estado: string;
+  modalidad_pago: string;
+  monto?: number | null;
+  moneda?: string | null;
+  fecha_inicio?: string | null;
+  fecha_fin?: string | null;
+  dias_para_vencer?: number | null;
+  pagos_pendientes_count?: number;
+  pagos_atrasados_count?: number;
+}
+
+export async function fetchServidumbresForReport(): Promise<ServidumbreReportRow[]> {
+  const res = await apiFetch('/api/servidumbres');
+  if (!res.ok) throw new Error('No se pudo cargar servidumbres para el reporte');
+  const data = (await res.json()) as { contratos?: ServidumbreReportRow[] };
+  return data.contratos ?? [];
+}
+
