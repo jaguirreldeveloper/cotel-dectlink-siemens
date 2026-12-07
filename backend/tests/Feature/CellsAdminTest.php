@@ -8,6 +8,7 @@ use App\Models\Operador;
 use App\Support\OperatorToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Spatie\LaravelPdf\Facades\Pdf;
 use Tests\TestCase;
 
 /**
@@ -162,5 +163,26 @@ class CellsAdminTest extends TestCase
             'capacidad_canales' => 0,
             'radio_cobertura_km' => 0,
         ])->assertStatus(201);
+    }
+
+    public function test_pdf_ficha_celda_requiere_sesion_y_devuelve_pdf(): void
+    {
+        $cell = Cell::factory()->create(['codigo' => 'RFP-ELA-003', 'nombre' => 'Celda Prueba PDF']);
+
+        $this->flushHeaders();
+        $this->getJson("/api/cells/{$cell->id}/pdf")->assertStatus(401);
+
+        Pdf::fake();
+        $super = Operador::factory()->superadmin()->create();
+        $h = ['Authorization' => "Bearer {$this->token($super)}"];
+
+        $response = $this->withHeaders($h)->get('/api/cells/'.$cell->id.'/pdf');
+        $response->assertOk();
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+
+        Pdf::assertRespondedWithPdf(function ($pdf) use ($cell) {
+            return $pdf->viewName === 'pdf.rfp.cell-sheet'
+                && ($pdf->viewData['cell']['id'] ?? null) === $cell->id;
+        });
     }
 }

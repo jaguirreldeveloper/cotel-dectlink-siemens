@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\OperadorResetPasswordNotification;
 use Carbon\CarbonImmutable;
 use Database\Factories\OperadorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -188,6 +189,14 @@ class Operador extends Authenticatable
         $this->save();
 
         return (string) $this->remember_token;
+    }
+
+    /**
+     * Notificación de restablecimiento de contraseña (enlace al frontend).
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new OperadorResetPasswordNotification((string) $token));
     }
 
     /**

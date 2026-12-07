@@ -865,6 +865,21 @@ body {
     }
   }
 
+  .print-landscape {
+    page: report-landscape;
+  }
+
+  @page report-landscape {
+    size: A4 landscape;
+    margin: 34mm 12mm 20mm 12mm;
+
+    @bottom-right {
+      content: "Página " counter(page) " de " counter(pages);
+      font-size: 9px;
+      color: #475569;
+    }
+  }
+
   html,
   body {
     background: #fff !important;

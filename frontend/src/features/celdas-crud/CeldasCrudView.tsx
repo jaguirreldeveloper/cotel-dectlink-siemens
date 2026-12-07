@@ -25,6 +25,7 @@ import { ToastViewport, useToasts, TOAST_DURATION } from '@/shared/ui/Toast';
 import { pageRange } from '@/shared/utils/pagination';
 import { APP_TIME_ZONE_NOTE } from '@/shared/utils/datetime';
 import { PrintReportFooter, PrintReportHeader } from '@/shared/ui/PrintReport';
+import { apiFetch } from '@/shared/utils/apiFetch';
 import { Select } from '@/shared/ui/Select';
 import { invalidateCellsCache } from '@/entities/cell/useCells';
 import { infraApi } from '@/features/infraestructura/api';
@@ -249,6 +250,23 @@ export function CeldasCrudView({
     window.addEventListener('afterprint', limpiarImpresion);
     return () => window.removeEventListener('afterprint', limpiarImpresion);
   }, []);
+
+  const descargarFichaPdf = async (c: CeldaCrud) => {
+    try {
+      const res = await apiFetch(`/api/cells/${c.id}/pdf`);
+      if (!res.ok) {
+        let msg = 'No se pudo generar el PDF de la celda.';
+        try { const j = await res.json(); msg = j?.message || j?.error || msg; } catch { /* ignore */ }
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      pushToast({ message: e instanceof Error ? e.message : 'Error al generar PDF', variant: 'error', durationMs: TOAST_DURATION.error });
+    }
+  };
 
   // Conteo de abonados por celda
   const abonadosPorCelda = useMemo(() => {
@@ -923,6 +941,7 @@ export function CeldasCrudView({
                         onVer={() => setDetalleId(c.id)}
                         onEditar={() => openEdit(c)}
                         onImprimir={() => { setVistaImprimir(false); setCeldaImprimir(c); setTimeout(() => window.print(), 200); }}
+                        onPdf={() => void descargarFichaPdf(c)}
                         onHistorial={() => setDetalleId(c.id)}
                         onCambiarEstado={() => setEstadoModalCelda(c)}
                         onBaja={() => setEstadoModalCelda(c)}
@@ -1136,6 +1155,7 @@ export function CeldasCrudView({
                         setCeldaImprimir(c);
                         setTimeout(() => window.print(), 200);
                       }}
+                      onPdf={() => void descargarFichaPdf(c)}
                       onHistorial={() => setDetalleId(c.id)}
                       onCambiarEstado={() => setEstadoModalCelda(c)}
                       onBaja={() => setEstadoModalCelda(c)}

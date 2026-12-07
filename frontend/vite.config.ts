@@ -38,15 +38,6 @@ export default defineConfig(({ mode }) => {
       sourcemap: isDev,
       minify: isDev ? false : 'esbuild',
       rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom')) return 'vendor';
-              if (id.includes('leaflet')) return 'leaflet';
-              if (id.includes('lucide-react')) return 'ui';
-            }
-          }
-        },
         // Incluir sw.ts en el build
         input: {
           // index.html como entrada: Vite lo emite en dist/ y reescribe el script.
@@ -68,7 +59,7 @@ export default defineConfig(({ mode }) => {
             return '[name]-[hash].js';
           },
         },
-      }
+      },
     },
     define: {
       'import.meta.env.VITE_APP_VERSION': JSON.stringify(process.env.npm_package_version || '0.0.0')

@@ -10,7 +10,9 @@
         "doctrine/annotations": "^2.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
-        "sentry/sentry-laravel": "4.29"
+        "sentry/sentry-laravel": "4.29",
+        "spatie/browsershot": "^5.5",
+        "spatie/laravel-pdf": "^2.14"
     },
     "require-dev": {
         "darkaonline/l5-swagger": "@dev",
