@@ -19,6 +19,20 @@ const empty = (idCelda: number): ContratoServidumbreInput => ({
   propietarios: [{ nombre: '', documento: '', contacto: '', rol: 'TITULAR', es_principal: true, participacion_pct: null, observaciones: '' }],
 });
 
+
+function calcAvance(form: ContratoServidumbreInput, tieneAdjunto: boolean) {
+  const checks = [
+    { key: 'Propietario', ok: !!form.propietario_nombre.trim() && (form.propietarios ?? []).some(p => p.nombre.trim()) },
+    { key: 'Vigencia', ok: !!(form.fecha_inicio && form.fecha_fin) || !!form.vigencia_meses },
+    { key: 'Monto/TC', ok: form.monto != null && form.monto > 0 && (form.moneda !== 'USD' || (form.tipo_cambio_referencial != null && form.tipo_cambio_referencial > 0)) },
+    { key: 'Forma pago', ok: !!form.forma_pago },
+    { key: 'Propietarios', ok: (form.propietarios ?? []).filter(p => p.nombre.trim()).length >= 1 },
+    { key: 'Adjunto', ok: tieneAdjunto || !!form.documento_ref?.trim() },
+  ];
+  const done = checks.filter(c => c.ok).length;
+  const pct = Math.round((done / checks.length) * 100);
+  return { pct, checks };
+}
 const emptyPago = (monto?: number | null, moneda?: string | null, tipoCambio?: number | null): PagoServidumbreInput => ({
   periodo: '', fecha_programada: '', fecha_pago: '', monto: monto ?? null, moneda: moneda ?? 'BOB', tipo_cambio: tipoCambio ?? null, estado: 'PENDIENTE', metodo_pago: null, referencia_pago: '', banco_pago: '', beneficiario_nombre: '', beneficiario_documento: '', pago_con_poder: false, poder_representante_nombre: '', poder_representante_documento: '', poder_referencia: '', comprobante: '', observaciones: '',
 });
@@ -123,6 +137,27 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
 
         {form && (
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
+            {(() => {
+              const avance = calcAvance(form, !!(editingId && items.find(x => x.id === editingId)?.tiene_archivo));
+              return (
+                <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 p-3">
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Avance del registro</p>
+                    <span className={`text-xs font-bold ${avance.pct === 100 ? 'text-emerald-600' : avance.pct >= 60 ? 'text-amber-600' : 'text-rose-500'}`}>{avance.pct}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div className={`h-full rounded-full ${avance.pct === 100 ? 'bg-emerald-500' : avance.pct >= 60 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${avance.pct}%` }} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {avance.checks.map((c) => (
+                      <span key={c.key} className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${c.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}`}>
+                        {c.ok ? '✓ ' : '• '}{c.key}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className="block text-xs mb-1">Propietario *</label><Input value={form.propietario_nombre} onChange={(e) => set('propietario_nombre', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">CI/NIT</label><Input value={form.propietario_documento ?? ''} onChange={(e) => set('propietario_documento', e.target.value)} /></div>
@@ -206,7 +241,14 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                   <td className="px-3 py-2">{c.modalidad_pago}</td>
                   <td className="px-3 py-2">{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}{c.moneda === 'USD' && c.monto_bob_referencial != null ? <div className="text-[10px] text-slate-500">= {c.monto_bob_referencial} BOB (TC {c.tipo_cambio_referencial ?? '—'})</div> : null}</td>
                   <td className="px-3 py-2 text-xs">{c.fecha_inicio || '—'} → {c.fecha_fin || '—'}{typeof c.dias_para_vencer === 'number' ? <div className={c.dias_para_vencer < 0 ? 'text-rose-500' : c.dias_para_vencer <= 30 ? 'text-amber-500' : c.dias_para_vencer <= 90 ? 'text-amber-400' : 'text-slate-500'}>{c.dias_para_vencer < 0 ? `Vencido hace ${Math.abs(c.dias_para_vencer)} días` : `Vence en ${c.dias_para_vencer} días`}</div> : null}</td>
-                  <td className="px-3 py-2"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-300 dark:border-slate-700">{c.estado}</span></td>
+                  <td className="px-3 py-2">
+                    {(() => { const checks=[!!c.propietario_nombre, !!(c.fecha_inicio&&c.fecha_fin)||!!c.vigencia_meses, c.monto!=null && (c.moneda!=='USD'||!!c.tipo_cambio_referencial), !!c.forma_pago, !!c.tiene_archivo || !!c.documento_ref]; const pct=Math.round((checks.filter(Boolean).length/checks.length)*100); return (
+                      <div className="space-y-1">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-300 dark:border-slate-700">{c.estado}</span>
+                        <div className="flex items-center gap-1.5"><div className="w-14 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div className={`h-full ${pct===100?'bg-emerald-500':pct>=60?'bg-amber-500':'bg-rose-500'}`} style={{width:`${pct}%`}} /></div><span className="text-[10px] text-slate-500">{pct}%</span></div>
+                      </div>
+                    ); })()}
+                  </td>
                   <td className="px-3 py-2 text-right space-x-2">{canManage && <Button size="sm" variant="ghost" onClick={() => startEdit(c)}>Editar</Button>}<Button size="sm" variant="ghost" onClick={() => void openPagos(c)}>Pagos</Button></td>
                 </tr>
               ))}
