@@ -34,6 +34,30 @@
     color: var(--app-text);
   }
 
+  /* Ajuste fino modo claro: superficies y tablas más uniformes */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+
+  table {
+    border-color: var(--app-border);
+  }
+
+  thead th {
+    background-color: var(--app-surface-muted);
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--app-surface-muted) 45%, transparent);
+  }
+
+  tbody tr:hover {
+    background-color: color-mix(in srgb, #1f6fb2 7%, var(--app-surface));
+  }
+
   button:not(:disabled):not([aria-disabled='true']),
   [role='button']:not(:disabled):not([aria-disabled='true']),
   [role='menuitem']:not(:disabled):not([aria-disabled='true']) {
