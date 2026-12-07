@@ -78,4 +78,56 @@ class ServidumbresApiTest extends TestCase
             ->assertJsonPath('resumen.vigentes', 1)
             ->assertJsonPath('resumen.por_vencer_30', 1);
     }
+
+    public function test_gerente_puede_ver_pero_no_gestionar_servidumbres(): void
+    {
+        $gerente = Operador::factory()->gerenteDeArea()->create();
+        $h = ['Authorization' => "Bearer {$this->token($gerente)}"];
+        $cell = Cell::factory()->create();
+
+        $this->getJson('/api/servidumbres?id_celda='.$cell->id, $h)->assertOk();
+
+        $this->postJson('/api/servidumbres', [
+            'id_celda' => $cell->id,
+            'propietario_nombre' => 'No permitido',
+            'estado' => 'VIGENTE',
+            'modalidad_pago' => 'MENSUAL',
+        ], $h)->assertForbidden();
+    }
+
+    public function test_genera_cronograma_y_aplica_reajuste(): void
+    {
+        $admin = Operador::factory()->superadmin()->create();
+        $h = ['Authorization' => "Bearer {$this->token($admin)}"];
+        $cell = Cell::factory()->create();
+        $contrato = ContratoServidumbre::create([
+            'id_celda' => $cell->id,
+            'propietario_nombre' => 'Propietario',
+            'estado' => 'VIGENTE',
+            'modalidad_pago' => 'MENSUAL',
+            'monto' => 1000,
+            'moneda' => 'BOB',
+            'fecha_inicio' => '2026-01-01',
+            'fecha_fin' => '2026-03-31',
+            'tipo_reajuste' => 'FIJO',
+            'reajuste_valor' => 10,
+            'reajuste_cada_meses' => 6,
+        ]);
+
+        $this->postJson("/api/servidumbres/{$contrato->id}/generar-cronograma", [], $h)
+            ->assertOk()
+            ->assertJsonPath('created', 3);
+
+        $this->getJson("/api/servidumbres/{$contrato->id}/pagos", $h)
+            ->assertOk()
+            ->assertJsonCount(3, 'pagos');
+
+        $this->postJson("/api/servidumbres/{$contrato->id}/aplicar-reajuste", [], $h)
+            ->assertOk()
+            ->assertJsonPath('monto', 1100);
+
+        $contrato->refresh();
+        $this->assertSame('1100.00', (string) $contrato->monto);
+        $this->assertNotNull($contrato->ultimo_reajuste_at);
+    }
 }

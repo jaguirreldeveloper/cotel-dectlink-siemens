@@ -180,7 +180,7 @@ class ServidumbresController extends Controller
         }
         $factor = 1 + ($valor / 100);
         $nuevo = round($monto * $factor, 2);
-        $contrato->update(['monto' => $nuevo]);
+        $contrato->update(['monto' => $nuevo, 'ultimo_reajuste_at' => now()->toDateString()]);
 
         return response()->json(['message' => "Reajuste aplicado. Nuevo monto: {$nuevo} {$contrato->moneda}", 'monto' => $nuevo, 'contrato' => $this->serialize($contrato->fresh(['celda']))]);
     }
