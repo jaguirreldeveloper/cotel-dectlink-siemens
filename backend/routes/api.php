@@ -98,6 +98,9 @@ Route::middleware('operator')->group(function (): void {
     Route::get('servidumbres', [ServidumbresController::class, 'index'])->middleware('permission:servitudes.view');
     Route::post('servidumbres', [ServidumbresController::class, 'store'])->middleware('permission:servitudes.manage');
     Route::patch('servidumbres/{contrato}', [ServidumbresController::class, 'update'])->middleware('permission:servitudes.manage');
+    Route::get('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'pagos'])->middleware('permission:servitudes.view');
+    Route::post('servidumbres/{contrato}/pagos', [ServidumbresController::class, 'storePago'])->middleware('permission:servitudes.payments');
+    Route::patch('servidumbres/{contrato}/pagos/{pago}', [ServidumbresController::class, 'updatePago'])->middleware('permission:servitudes.payments');
 
     // Metadatos de base de datos
     Route::get('database/status', [DatabaseController::class, 'status']);
