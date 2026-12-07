@@ -1,4 +1,4 @@
-export type ReportType = 'celdas' | 'abonados' | 'auditoria';
+export type ReportType = 'celdas' | 'abonados' | 'auditoria' | 'servidumbres';
 
 export interface ReportCatalogItem {
   id: ReportType;

@@ -13,9 +13,9 @@ interface Props {
 }
 
 const empty = (idCelda: number): ContratoServidumbreInput => ({
-  id_celda: idCelda, propietario_nombre: '', propietario_documento: '', propietario_contacto: '', direccion_predio: '',
-  estado: 'VIGENTE', fecha_inicio: '', fecha_fin: '', vigencia_meses: null, monto: null, moneda: 'BOB',
-  modalidad_pago: 'MENSUAL', dia_pago: null, proximo_pago: '', ultimo_pago: '', observaciones: '', documento_ref: '',
+  id_celda: idCelda, propietario_nombre: '', propietario_documento: '', propietario_contacto: '', cuenta_bancaria: '', banco: '', direccion_predio: '',
+  estado: 'VIGENTE', fecha_inicio: '', fecha_fin: '', vigencia_meses: null, monto: null, garantia_monto: null, moneda: 'BOB',
+  modalidad_pago: 'MENSUAL', tipo_reajuste: 'NINGUNO', reajuste_valor: null, reajuste_cada_meses: null, dia_pago: null, proximo_pago: '', ultimo_pago: '', observaciones: '', documento_ref: '',
 });
 
 const emptyPago = (monto?: number | null, moneda?: string | null): PagoServidumbreInput => ({
@@ -53,8 +53,8 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
     setEditingId(c.id);
     setForm({
       id_celda: c.id_celda, propietario_nombre: c.propietario_nombre, propietario_documento: c.propietario_documento ?? '', propietario_contacto: c.propietario_contacto ?? '',
-      direccion_predio: c.direccion_predio ?? '', estado: c.estado, fecha_inicio: c.fecha_inicio ?? '', fecha_fin: c.fecha_fin ?? '', vigencia_meses: c.vigencia_meses ?? null,
-      monto: c.monto ?? null, moneda: c.moneda ?? 'BOB', modalidad_pago: c.modalidad_pago, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
+      cuenta_bancaria: c.cuenta_bancaria ?? '', banco: c.banco ?? '', direccion_predio: c.direccion_predio ?? '', estado: c.estado, fecha_inicio: c.fecha_inicio ?? '', fecha_fin: c.fecha_fin ?? '', vigencia_meses: c.vigencia_meses ?? null,
+      monto: c.monto ?? null, garantia_monto: c.garantia_monto ?? null, moneda: c.moneda ?? 'BOB', modalidad_pago: c.modalidad_pago, tipo_reajuste: c.tipo_reajuste ?? 'NINGUNO', reajuste_valor: c.reajuste_valor ?? null, reajuste_cada_meses: c.reajuste_cada_meses ?? null, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
       observaciones: c.observaciones ?? '', documento_ref: c.documento_ref ?? '',
     });
   };
@@ -111,11 +111,17 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Propietario *</label><Input value={form.propietario_nombre} onChange={(e) => set('propietario_nombre', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">CI/NIT</label><Input value={form.propietario_documento ?? ''} onChange={(e) => set('propietario_documento', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Contacto</label><Input value={form.propietario_contacto ?? ''} onChange={(e) => set('propietario_contacto', e.target.value)} /></div>
+              <div><label className="block text-xs mb-1">Banco</label><Input value={form.banco ?? ''} onChange={(e) => set('banco', e.target.value)} /></div>
+              <div><label className="block text-xs mb-1">Cuenta bancaria</label><Input value={form.cuenta_bancaria ?? ''} onChange={(e) => set('cuenta_bancaria', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Dirección predio</label><Input value={form.direccion_predio ?? ''} onChange={(e) => set('direccion_predio', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.estado} onChange={(e) => set('estado', e.target.value)}>{['BORRADOR','VIGENTE','POR_VENCER','VENCIDO','RESCINDIDO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
               <div><label className="block text-xs mb-1">Modalidad pago</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.modalidad_pago} onChange={(e) => set('modalidad_pago', e.target.value)}>{['MENSUAL','TRIMESTRAL','SEMESTRAL','ANUAL','GLOBAL'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
               <div><label className="block text-xs mb-1">Monto (Bs)</label><Input type="number" value={form.monto ?? ''} onChange={(e) => set('monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              <div><label className="block text-xs mb-1">Garantía (Bs)</label><Input type="number" value={form.garantia_monto ?? ''} onChange={(e) => set('garantia_monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
               <div><label className="block text-xs mb-1">Vigencia (meses)</label><Input type="number" value={form.vigencia_meses ?? ''} onChange={(e) => set('vigencia_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              <div><label className="block text-xs mb-1">Reajuste</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.tipo_reajuste ?? 'NINGUNO'} onChange={(e) => set('tipo_reajuste', e.target.value)}><option value="NINGUNO">NINGUNO</option><option value="FIJO">FIJO</option><option value="IPC">IPC</option></select></div>
+              <div><label className="block text-xs mb-1">Valor reajuste (%)</label><Input type="number" value={form.reajuste_valor ?? ''} onChange={(e) => set('reajuste_valor', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              <div><label className="block text-xs mb-1">Reajuste cada (meses)</label><Input type="number" value={form.reajuste_cada_meses ?? ''} onChange={(e) => set('reajuste_cada_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
               <div><label className="block text-xs mb-1">Fecha inicio</label><Input type="date" value={form.fecha_inicio ?? ''} onChange={(e) => set('fecha_inicio', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Fecha fin</label><Input type="date" value={form.fecha_fin ?? ''} onChange={(e) => set('fecha_fin', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
