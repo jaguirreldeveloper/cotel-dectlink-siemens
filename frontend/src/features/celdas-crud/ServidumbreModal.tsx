@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { aplicarReajusteServidumbre, downloadArchivoServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, uploadArchivoServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
+import { aplicarReajusteServidumbre, downloadArchivoServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, fetchTipoCambioVigente, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, saveTipoCambio, uploadArchivoServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
 
 interface Props {
   isOpen: boolean;
@@ -14,18 +14,20 @@ interface Props {
 
 const empty = (idCelda: number): ContratoServidumbreInput => ({
   id_celda: idCelda, propietario_nombre: '', propietario_documento: '', propietario_contacto: '', cuenta_bancaria: '', banco: '', direccion_predio: '',
-  estado: 'VIGENTE', fecha_inicio: '', fecha_fin: '', vigencia_meses: null, monto: null, garantia_monto: null, moneda: 'BOB',
+  estado: 'VIGENTE', fecha_inicio: '', fecha_fin: '', vigencia_meses: null, monto: null, garantia_monto: null, moneda: 'BOB', tipo_cambio_referencial: null,
   modalidad_pago: 'MENSUAL', tipo_reajuste: 'NINGUNO', reajuste_valor: null, reajuste_cada_meses: null, dia_pago: null, proximo_pago: '', ultimo_pago: '', observaciones: '', documento_ref: '',
 });
 
-const emptyPago = (monto?: number | null, moneda?: string | null): PagoServidumbreInput => ({
-  periodo: '', fecha_programada: '', fecha_pago: '', monto: monto ?? null, moneda: moneda ?? 'BOB', estado: 'PENDIENTE', comprobante: '', observaciones: '',
+const emptyPago = (monto?: number | null, moneda?: string | null, tipoCambio?: number | null): PagoServidumbreInput => ({
+  periodo: '', fecha_programada: '', fecha_pago: '', monto: monto ?? null, moneda: moneda ?? 'BOB', tipo_cambio: tipoCambio ?? null, estado: 'PENDIENTE', comprobante: '', observaciones: '',
 });
 
 export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: Props) {
   const [items, setItems] = useState<ContratoServidumbre[]>([]);
   const [loading, setLoading] = useState(false);
   const [resumen, setResumen] = useState<Record<string, number> | null>(null);
+  const [tipoCambio, setTipoCambio] = useState<number | null>(null);
+  const [nuevaTasa, setNuevaTasa] = useState('');
   const [form, setForm] = useState<ContratoServidumbreInput | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -44,17 +46,18 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
       .catch((e) => notify(e instanceof Error ? e.message : 'Error al cargar contratos', 'error'))
       .finally(() => setLoading(false));
     fetchResumenServidumbre().then((r) => setResumen(r.resumen)).catch(() => {});
+    fetchTipoCambioVigente().then((tc) => { if (tc) { setTipoCambio(tc.tasa); setNuevaTasa(String(tc.tasa)); } }).catch(() => {});
   }, [isOpen, celda, notify]);
 
   if (!celda) return null;
 
-  const startNew = () => { setEditingId(null); setForm(empty(celda.id)); };
+  const startNew = () => { const f = empty(celda.id); if (tipoCambio) f.tipo_cambio_referencial = tipoCambio; setEditingId(null); setForm(f); };
   const startEdit = (c: ContratoServidumbre) => {
     setEditingId(c.id);
     setForm({
       id_celda: c.id_celda, propietario_nombre: c.propietario_nombre, propietario_documento: c.propietario_documento ?? '', propietario_contacto: c.propietario_contacto ?? '',
       cuenta_bancaria: c.cuenta_bancaria ?? '', banco: c.banco ?? '', direccion_predio: c.direccion_predio ?? '', estado: c.estado, fecha_inicio: c.fecha_inicio ?? '', fecha_fin: c.fecha_fin ?? '', vigencia_meses: c.vigencia_meses ?? null,
-      monto: c.monto ?? null, garantia_monto: c.garantia_monto ?? null, moneda: c.moneda ?? 'BOB', modalidad_pago: c.modalidad_pago, tipo_reajuste: c.tipo_reajuste ?? 'NINGUNO', reajuste_valor: c.reajuste_valor ?? null, reajuste_cada_meses: c.reajuste_cada_meses ?? null, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
+      monto: c.monto ?? null, garantia_monto: c.garantia_monto ?? null, moneda: c.moneda ?? 'BOB', tipo_cambio_referencial: c.tipo_cambio_referencial ?? null, modalidad_pago: c.modalidad_pago, tipo_reajuste: c.tipo_reajuste ?? 'NINGUNO', reajuste_valor: c.reajuste_valor ?? null, reajuste_cada_meses: c.reajuste_cada_meses ?? null, dia_pago: c.dia_pago ?? null, proximo_pago: c.proximo_pago ?? '', ultimo_pago: c.ultimo_pago ?? '',
       observaciones: c.observaciones ?? '', documento_ref: c.documento_ref ?? '',
     });
   };
@@ -102,7 +105,15 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
             <p className="text-sm text-slate-600 dark:text-slate-300">Contratos y pagos de servidumbre del sitio.</p>
             {resumen && <p className="text-xs text-slate-500 mt-1">Vigentes: {resumen.vigentes ?? 0} · Por vencer 30d: {resumen.por_vencer_30 ?? 0} · 90d: {resumen.por_vencer_90 ?? 0} · Pagos pendientes: {resumen.pagos_pendientes ?? 0} · Atrasados: {resumen.pagos_atrasados ?? 0}</p>}
           </div>
-          {canManage && <Button size="sm" variant="primary" onClick={startNew}>Nuevo contrato</Button>}
+          <div className="flex items-end gap-2">
+            {canManage && (
+              <div className="flex items-end gap-2 text-xs">
+                <div><label className="block text-[10px] text-slate-500 mb-1">TC USD/BOB</label><input className="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs" type="number" step="0.0001" value={nuevaTasa} onChange={(e)=>setNuevaTasa(e.target.value)} placeholder="6.96" /></div>
+                <Button size="sm" variant="secondary" onClick={async ()=>{ const v=Number(nuevaTasa); if(!v||v<=0){notify('Ingresa un tipo de cambio válido.','warning'); return;} try{ const tc=await saveTipoCambio({fecha:new Date().toISOString().slice(0,10), tasa:v, fuente:'MANUAL'}); setTipoCambio(tc.tasa); notify('Tipo de cambio guardado.','success'); } catch(e){ notify(e instanceof Error?e.message:'No se pudo guardar TC.','error'); } }}>Guardar TC</Button>
+              </div>
+            )}
+            {canManage && <Button size="sm" variant="primary" onClick={startNew}>Nuevo contrato</Button>}
+          </div>
         </div>
 
         {form && (
@@ -116,7 +127,19 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Dirección predio</label><Input value={form.direccion_predio ?? ''} onChange={(e) => set('direccion_predio', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Estado</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.estado} onChange={(e) => set('estado', e.target.value)}>{['BORRADOR','VIGENTE','POR_VENCER','VENCIDO','RESCINDIDO'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
               <div><label className="block text-xs mb-1">Modalidad pago</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.modalidad_pago} onChange={(e) => set('modalidad_pago', e.target.value)}>{['MENSUAL','TRIMESTRAL','SEMESTRAL','ANUAL','GLOBAL'].map(s => <option key={s} value={s}>{s}</option>)}</select></div>
-              <div><label className="block text-xs mb-1">Monto (Bs)</label><Input type="number" value={form.monto ?? ''} onChange={(e) => set('monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              <div><label className="block text-xs mb-1">Moneda</label>
+                <select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.moneda ?? 'BOB'} onChange={(e) => { const m = e.target.value; set('moneda', m); if (m === 'USD' && !form.tipo_cambio_referencial && tipoCambio) set('tipo_cambio_referencial', tipoCambio); if (m === 'BOB') set('tipo_cambio_referencial', null); }}>
+                  <option value="BOB">BOB (Bs)</option>
+                  <option value="USD">USD ($us)</option>
+                </select>
+              </div>
+              <div><label className="block text-xs mb-1">Monto ({form.moneda === 'USD' ? '$us' : 'Bs'})</label><Input type="number" value={form.monto ?? ''} onChange={(e) => set('monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              {form.moneda === 'USD' && (
+                <div><label className="block text-xs mb-1">Tipo de cambio (Bs por $us)</label><Input type="number" step="0.0001" value={form.tipo_cambio_referencial ?? ''} onChange={(e) => set('tipo_cambio_referencial', e.target.value === '' ? null : Number(e.target.value))} /></div>
+              )}
+              {form.moneda === 'USD' && form.monto != null && form.tipo_cambio_referencial != null && (
+                <div className="text-xs text-slate-600 dark:text-slate-300 flex items-end pb-2">Equivalente: <strong className="ml-1">{(form.monto * form.tipo_cambio_referencial).toFixed(2)} BOB</strong></div>
+              )}
               <div><label className="block text-xs mb-1">Garantía (Bs)</label><Input type="number" value={form.garantia_monto ?? ''} onChange={(e) => set('garantia_monto', e.target.value === '' ? null : Number(e.target.value))} /></div>
               <div><label className="block text-xs mb-1">Vigencia (meses)</label><Input type="number" value={form.vigencia_meses ?? ''} onChange={(e) => set('vigencia_meses', e.target.value === '' ? null : Number(e.target.value))} /></div>
               <div><label className="block text-xs mb-1">Reajuste</label><select className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" value={form.tipo_reajuste ?? 'NINGUNO'} onChange={(e) => set('tipo_reajuste', e.target.value)}><option value="NINGUNO">NINGUNO</option><option value="FIJO">FIJO</option><option value="IPC">IPC</option></select></div>
@@ -153,7 +176,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 <tr key={c.id}>
                   <td className="px-3 py-2"><div className="font-medium text-slate-800 dark:text-slate-100">{c.propietario_nombre}</div><div className="text-xs text-slate-500">{c.propietario_documento || '—'}{(c.pagos_pendientes_count || c.pagos_atrasados_count) ? ` · Pend:${c.pagos_pendientes_count ?? 0} Atr:${c.pagos_atrasados_count ?? 0}` : ''}</div></td>
                   <td className="px-3 py-2">{c.modalidad_pago}</td>
-                  <td className="px-3 py-2">{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}</td>
+                  <td className="px-3 py-2">{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}{c.moneda === 'USD' && c.monto_bob_referencial != null ? <div className="text-[10px] text-slate-500">= {c.monto_bob_referencial} BOB (TC {c.tipo_cambio_referencial ?? '—'})</div> : null}</td>
                   <td className="px-3 py-2 text-xs">{c.fecha_inicio || '—'} → {c.fecha_fin || '—'}{typeof c.dias_para_vencer === 'number' ? <div className={c.dias_para_vencer < 0 ? 'text-rose-500' : c.dias_para_vencer <= 30 ? 'text-amber-500' : c.dias_para_vencer <= 90 ? 'text-amber-400' : 'text-slate-500'}>{c.dias_para_vencer < 0 ? `Vencido hace ${Math.abs(c.dias_para_vencer)} días` : `Vence en ${c.dias_para_vencer} días`}</div> : null}</td>
                   <td className="px-3 py-2"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-300 dark:border-slate-700">{c.estado}</span></td>
                   <td className="px-3 py-2 text-right space-x-2">{canManage && <Button size="sm" variant="ghost" onClick={() => startEdit(c)}>Editar</Button>}<Button size="sm" variant="ghost" onClick={() => void openPagos(c)}>Pagos</Button></td>
@@ -170,7 +193,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Pagos / obligaciones — {pagosContrato.propietario_nombre}</p>
                 <p className="text-xs text-slate-500">Control de cronograma (pendiente/pagado/atrasado) y comprobante.</p>
               </div>
-              <div className="flex gap-2">{canManage && <Button size="sm" variant="secondary" onClick={() => { setEditingPagoId(null); setPagoForm(emptyPago(pagosContrato.monto, pagosContrato.moneda)); }}>Nuevo pago</Button>}{canManage && <Button size="sm" variant="secondary" onClick={async () => { try { const msg = await generarCronogramaServidumbre(pagosContrato.id); notify(msg,'success'); setPagos(await fetchPagosServidumbre(pagosContrato.id)); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo generar cronograma.','error'); } }}>Generar cronograma</Button>}<Button size="sm" variant="ghost" onClick={() => setPagosContrato(null)}>Cerrar</Button></div>
+              <div className="flex gap-2">{canManage && <Button size="sm" variant="secondary" onClick={() => { setEditingPagoId(null); setPagoForm(emptyPago(pagosContrato.monto, pagosContrato.moneda, pagosContrato.tipo_cambio_referencial ?? tipoCambio)); }}>Nuevo pago</Button>}{canManage && <Button size="sm" variant="secondary" onClick={async () => { try { const msg = await generarCronogramaServidumbre(pagosContrato.id); notify(msg,'success'); setPagos(await fetchPagosServidumbre(pagosContrato.id)); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo generar cronograma.','error'); } }}>Generar cronograma</Button>}<Button size="sm" variant="ghost" onClick={() => setPagosContrato(null)}>Cerrar</Button></div>
             </div>
             {pagoForm && (
               <div className="grid gap-3 sm:grid-cols-3">
@@ -192,10 +215,10 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                   : pagos.map((p) => (
                     <tr key={p.id}>
                       <td className="px-2 py-2">{p.periodo || '—'}</td><td className="px-2 py-2 text-center">{p.fecha_programada || '—'}</td><td className="px-2 py-2 text-center">{p.fecha_pago || '—'}</td>
-                      <td className="px-2 py-2 text-center">{p.monto != null ? `${p.monto} ${p.moneda ?? 'BOB'}` : '—'}</td>
+                      <td className="px-2 py-2 text-center">{p.monto != null ? `${p.monto} ${p.moneda ?? 'BOB'}` : '—'}{p.moneda === 'USD' && p.monto_bob != null ? <div className="text-[10px] text-slate-500">= {p.monto_bob} BOB</div> : null}</td>
                       <td className="px-2 py-2 text-center"><span className={`px-2 py-0.5 rounded-full font-semibold ${p.estado === 'PAGADO' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : p.estado === 'ATRASADO' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}`}>{p.estado}</span></td>
                       <td className="px-2 py-2">{p.comprobante || '—'}</td>
-                      <td className="px-2 py-2 text-right">{canManage && <Button size="sm" variant="ghost" onClick={() => { setEditingPagoId(p.id); setPagoForm({ periodo: p.periodo ?? '', fecha_programada: p.fecha_programada ?? '', fecha_pago: p.fecha_pago ?? '', monto: p.monto ?? null, moneda: p.moneda ?? 'BOB', estado: p.estado, comprobante: p.comprobante ?? '', observaciones: p.observaciones ?? '' }); }}>Editar</Button>}</td>
+                      <td className="px-2 py-2 text-right">{canManage && <Button size="sm" variant="ghost" onClick={() => { setEditingPagoId(p.id); setPagoForm({ periodo: p.periodo ?? '', fecha_programada: p.fecha_programada ?? '', fecha_pago: p.fecha_pago ?? '', monto: p.monto ?? null, moneda: p.moneda ?? 'BOB', tipo_cambio: p.tipo_cambio ?? null, estado: p.estado, comprobante: p.comprobante ?? '', observaciones: p.observaciones ?? '' }); }}>Editar</Button>}</td>
                     </tr>
                   ))}
                 </tbody>

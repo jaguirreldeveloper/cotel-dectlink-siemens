@@ -318,7 +318,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
                       <td className='px-3 py-2 whitespace-nowrap'>{c.celda_codigo ?? c.id_celda}{c.celda_nombre ? ` - ${c.celda_nombre}` : ''}</td>
                       <td className='px-3 py-2'>{c.propietario_nombre}</td>
                       <td className='px-3 py-2'>{c.modalidad_pago}</td>
-                      <td className='px-3 py-2 whitespace-nowrap'>{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}</td>
+                      <td className='px-3 py-2 whitespace-nowrap'>{c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—'}{c.moneda === 'USD' && c.monto_bob_referencial != null ? <div className='text-[10px] text-slate-500'>= {c.monto_bob_referencial} BOB</div> : null}</td>
                       <td className='px-3 py-2 whitespace-nowrap'>{c.fecha_inicio ?? '—'}</td>
                       <td className='px-3 py-2 whitespace-nowrap'>{c.fecha_fin ?? '—'}</td>
                       <td className={`px-3 py-2 whitespace-nowrap ${typeof c.dias_para_vencer === 'number' && c.dias_para_vencer < 0 ? 'text-rose-600' : typeof c.dias_para_vencer === 'number' && c.dias_para_vencer <= 30 ? 'text-amber-600' : ''}`}>{typeof c.dias_para_vencer === 'number' ? c.dias_para_vencer : '—'}</td>
@@ -399,7 +399,7 @@ export function ReportsView({ operador, records }: ReportsViewProps) {
             <tbody>
               {servidumbres.map((c, idx) => (
                 <tr key={c.id} className='border-b border-slate-200 align-top print-avoid-break'>
-                  {[idx + 1, c.celda_codigo ?? c.id_celda, c.propietario_nombre, c.modalidad_pago, c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}` : '—', c.fecha_inicio ?? '—', c.fecha_fin ?? '—', c.dias_para_vencer ?? '—', `${c.pagos_pendientes_count ?? 0}/${c.pagos_atrasados_count ?? 0}`, c.estado].map((v, i) => <td key={i} className='py-1 pr-2'>{String(v)}</td>)}
+                  {[idx + 1, c.celda_codigo ?? c.id_celda, c.propietario_nombre, c.modalidad_pago, c.monto != null ? `${c.monto} ${c.moneda ?? 'BOB'}${c.moneda === 'USD' && c.monto_bob_referencial != null ? ` (= ${c.monto_bob_referencial} BOB)` : ''}` : '—', c.fecha_inicio ?? '—', c.fecha_fin ?? '—', c.dias_para_vencer ?? '—', `${c.pagos_pendientes_count ?? 0}/${c.pagos_atrasados_count ?? 0}`, c.estado].map((v, i) => <td key={i} className='py-1 pr-2'>{String(v)}</td>)}
                 </tr>
               ))}
             </tbody>

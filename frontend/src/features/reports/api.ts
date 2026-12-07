@@ -42,6 +42,8 @@ export interface ServidumbreReportRow {
   modalidad_pago: string;
   monto?: number | null;
   moneda?: string | null;
+  tipo_cambio_referencial?: number | null;
+  monto_bob_referencial?: number | null;
   fecha_inicio?: string | null;
   fecha_fin?: string | null;
   dias_para_vencer?: number | null;
