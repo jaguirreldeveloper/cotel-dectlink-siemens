@@ -45,6 +45,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
   const [nuevaTasa, setNuevaTasa] = useState('');
   const [tasaCompra, setTasaCompra] = useState('');
   const [tasaVenta, setTasaVenta] = useState('');
+  const [step, setStep] = useState<1|2|3|4>(1);
   const [form, setForm] = useState<ContratoServidumbreInput | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -68,7 +69,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
 
   if (!celda) return null;
 
-  const startNew = () => { const f = empty(celda.id); if (tipoCambio) f.tipo_cambio_referencial = tipoCambio; setEditingId(null); setForm(f); };
+  const startNew = () => { const f = empty(celda.id); if (tipoCambio) f.tipo_cambio_referencial = tipoCambio; setEditingId(null); setForm(f); setStep(1); };
   const startEdit = (c: ContratoServidumbre) => {
     setEditingId(c.id);
     setForm({
@@ -78,6 +79,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
       observaciones: c.observaciones ?? '', documento_ref: c.documento_ref ?? '',
       propietarios: (c.propietarios && c.propietarios.length > 0 ? c.propietarios : [{ nombre: c.propietario_nombre, documento: c.propietario_documento ?? '', contacto: c.propietario_contacto ?? '', rol: 'TITULAR', es_principal: true }]) as PropietarioServidumbre[],
     });
+    setStep(1);
   };
 
   const save = async () => {
@@ -95,6 +97,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
 
   const openPagos = async (c: ContratoServidumbre) => {
     setPagosContrato(c); setPagoForm(null); setEditingPagoId(null); setLoadingPagos(true);
+    setStep(3);
     try { setPagos(await fetchPagosServidumbre(c.id)); }
     catch (e) { notify(e instanceof Error ? e.message : 'No se pudieron cargar pagos.', 'error'); }
     finally { setLoadingPagos(false); }
@@ -139,25 +142,33 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50 dark:bg-slate-900/40">
             {(() => {
               const avance = calcAvance(form, !!(editingId && items.find(x => x.id === editingId)?.tiene_archivo));
+              const steps = [
+                { n: 1 as const, label: 'Datos del contrato' },
+                { n: 2 as const, label: 'Propietarios' },
+                { n: 3 as const, label: 'Pagos / cronograma' },
+                { n: 4 as const, label: 'Adjunto / revisión' },
+              ];
               return (
-                <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 p-3">
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Avance del registro</p>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 p-3 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Registro de servidumbre</p>
                     <span className={`text-xs font-bold ${avance.pct === 100 ? 'text-emerald-600' : avance.pct >= 60 ? 'text-amber-600' : 'text-rose-500'}`}>{avance.pct}%</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {steps.map((s) => (
+                      <button key={s.n} type="button" onClick={() => setStep(s.n)} className={`rounded-lg border px-2 py-2 text-left text-xs transition ${step === s.n ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/20 dark:text-brand-300' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'}`}>
+                        <div className="font-semibold">{s.n}. {s.label}</div>
+                      </button>
+                    ))}
                   </div>
                   <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                     <div className={`h-full rounded-full ${avance.pct === 100 ? 'bg-emerald-500' : avance.pct >= 60 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${avance.pct}%` }} />
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {avance.checks.map((c) => (
-                      <span key={c.key} className={`px-2 py-0.5 rounded-full text-[10px] font-medium border ${c.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800' : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'}`}>
-                        {c.ok ? '✓ ' : '• '}{c.key}
-                      </span>
-                    ))}
-                  </div>
                 </div>
               );
             })()}
+
+            {step === 1 && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label className="block text-xs mb-1">Propietario *</label><Input value={form.propietario_nombre} onChange={(e) => set('propietario_nombre', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">CI/NIT</label><Input value={form.propietario_documento ?? ''} onChange={(e) => set('propietario_documento', e.target.value)} /></div>
@@ -191,7 +202,11 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Fecha fin</label><Input type="date" value={form.fecha_fin ?? ''} onChange={(e) => set('fecha_fin', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Próximo pago</label><Input type="date" value={form.proximo_pago ?? ''} onChange={(e) => set('proximo_pago', e.target.value)} /></div>
               <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
-              <div className="sm:col-span-2 space-y-2">
+            </div>
+            )}
+
+            {step === 2 && (
+              <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="block text-xs font-medium">Propietarios / representantes</label>
                   {canManage && <Button size="sm" variant="ghost" onClick={() => setForm((p) => p ? ({ ...p, propietarios: [...(p.propietarios ?? []), { nombre: '', documento: '', contacto: '', rol: 'COTITULAR', es_principal: false, participacion_pct: null, observaciones: '' }] }) : p)}>+ Agregar</Button>}
@@ -212,7 +227,11 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                   {(form.propietarios ?? []).length === 0 && <p className="text-xs text-slate-500">Sin propietarios registrados (se usará el propietario principal del contrato).</p>}
                 </div>
               </div>
-              <div className="sm:col-span-2"><label className="block text-xs mb-1">Observaciones</label><textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" rows={2} value={form.observaciones ?? ''} onChange={(e) => set('observaciones', e.target.value)} /></div>
+            )}
+
+            {step === 4 && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2"><label className="block text-xs mb-1">Observaciones</label><textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" rows={3} value={form.observaciones ?? ''} onChange={(e) => set('observaciones', e.target.value)} /></div>
               <div className="sm:col-span-2"><label className="block text-xs mb-1">Archivo contrato (PDF/JPG/PNG)</label>
                 <div className="flex items-center gap-2 flex-wrap">
                   {editingId && <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="text-xs" onChange={async (e) => { const f = e.target.files?.[0]; if (!f || !editingId) return; try { const updated = await uploadArchivoServidumbre(editingId, f); setItems((prev)=>[updated,...prev.filter(x=>x.id!==updated.id)]); startEdit(updated); notify('Archivo adjuntado.','success'); } catch(err){ notify(err instanceof Error ? err.message : 'No se pudo adjuntar.','error'); } finally { e.target.value=''; } }} />}
@@ -221,10 +240,17 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 </div>
               </div>
             </div>
-            <div className="flex gap-2 justify-end">
-              {editingId && canManage && <Button variant="secondary" onClick={async () => { try { const msg = await aplicarReajusteServidumbre(editingId); notify(msg,'success'); const refreshed = await fetchServidumbres(celda.id); setItems(refreshed); const current = refreshed.find(x=>x.id===editingId); if(current) startEdit(current); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo aplicar reajuste','error'); } }}>Aplicar reajuste</Button>}
-              <Button variant="secondary" onClick={() => { setForm(null); setEditingId(null); }}>Cancelar</Button>
-              <Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? 'Guardando…' : 'Guardar contrato'}</Button>
+            )}
+            <div className="flex gap-2 justify-between flex-wrap">
+              <div className="flex gap-2">
+                <Button variant="secondary" onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1|2|3|4) : s))} disabled={step === 1}>Atrás</Button>
+                <Button variant="secondary" onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1|2|3|4) : s))} disabled={step === 4}>Siguiente</Button>
+              </div>
+              <div className="flex gap-2">
+                {editingId && canManage && <Button variant="secondary" onClick={async () => { try { const msg = await aplicarReajusteServidumbre(editingId); notify(msg,'success'); const refreshed = await fetchServidumbres(celda.id); setItems(refreshed); const current = refreshed.find(x=>x.id===editingId); if(current) startEdit(current); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo aplicar reajuste','error'); } }}>Aplicar reajuste</Button>}
+                <Button variant="secondary" onClick={() => { setForm(null); setEditingId(null); }}>Cancelar</Button>
+                <Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? 'Guardando…' : 'Guardar contrato'}</Button>
+              </div>
             </div>
           </div>
         )}
@@ -256,8 +282,11 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
           </table>
         </div>
 
-        {pagosContrato && (
+        {step === 3 && (
           <div className="rounded-xl border border-brand-200 dark:border-brand-800 p-4 space-y-3">
+            {!pagosContrato ? (
+              <div className="text-sm text-slate-500">Selecciona <strong>Pagos</strong> en un contrato de la lista para gestionar cronograma y obligaciones.</div>
+            ) : (<>
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Pagos / obligaciones — {pagosContrato.propietario_nombre}</p>
@@ -305,6 +334,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
                 </tbody>
               </table>
             </div>
+            </>) }
           </div>
         )}
       </div>
