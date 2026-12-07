@@ -43,9 +43,14 @@ class ServidumbresApiTest extends TestCase
             ->assertJsonCount(1, 'contratos')
             ->assertJsonPath('contratos.0.id', $contratoId);
 
+        // El cronograma se auto-genera al crear contrato VIGENTE (12 meses: 2026-01..2026-12)
+        $this->getJson("/api/servidumbres/{$contratoId}/pagos", $h)
+            ->assertOk()
+            ->assertJsonCount(12, 'pagos');
+
         $pago = $this->postJson("/api/servidumbres/{$contratoId}/pagos", [
-            'periodo' => '2026-01',
-            'fecha_programada' => '2026-01-05',
+            'periodo' => '2027-01',
+            'fecha_programada' => '2027-01-05',
             'monto' => 1500,
             'moneda' => 'BOB',
             'estado' => 'PENDIENTE',
@@ -55,7 +60,7 @@ class ServidumbresApiTest extends TestCase
 
         $this->getJson("/api/servidumbres/{$contratoId}/pagos", $h)
             ->assertOk()
-            ->assertJsonCount(1, 'pagos');
+            ->assertJsonCount(13, 'pagos');
     }
 
     public function test_resumen_devuelve_contadores(): void

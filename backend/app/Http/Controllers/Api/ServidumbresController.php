@@ -63,6 +63,7 @@ class ServidumbresController extends Controller
         $this->assertCeldaExists($data['id_celda']);
         $contrato = ContratoServidumbre::create($data);
         $this->syncPropietarios($contrato, $propietarios);
+        $this->autoGenerarCronograma($contrato);
         $contrato->load(['celda:id,codigo,nombre', 'propietarios']);
 
         return response()->json(['message' => 'Contrato de servidumbre creado.', 'contrato' => $this->serialize($contrato)], 201);
@@ -75,6 +76,7 @@ class ServidumbresController extends Controller
         $this->assertCeldaExists($data['id_celda']);
         $contrato->update($data);
         $this->syncPropietarios($contrato, $propietarios);
+        $this->autoGenerarCronograma($contrato);
         $contrato->load(['celda:id,codigo,nombre', 'propietarios']);
 
         return response()->json(['message' => 'Contrato de servidumbre actualizado.', 'contrato' => $this->serialize($contrato)]);
@@ -91,9 +93,7 @@ class ServidumbresController extends Controller
     {
         $data = $this->validatePago($request);
         $pago = $contrato->pagos()->create($data);
-        if ($data['estado'] === 'PAGADO') {
-            $contrato->update(['ultimo_pago' => $data['fecha_pago'] ?? $data['fecha_programada'] ?? now()->toDateString()]);
-        }
+        $this->syncPagoContrato($contrato, $data);
 
         return response()->json(['message' => 'Pago registrado.', 'pago' => $this->serializePago($pago)], 201);
     }
@@ -103,9 +103,7 @@ class ServidumbresController extends Controller
         abort_unless($pago->contrato_servidumbre_id === $contrato->id, 404);
         $data = $this->validatePago($request);
         $pago->update($data);
-        if ($data['estado'] === 'PAGADO') {
-            $contrato->update(['ultimo_pago' => $data['fecha_pago'] ?? $data['fecha_programada'] ?? $contrato->ultimo_pago]);
-        }
+        $this->syncPagoContrato($contrato, $data);
 
         return response()->json(['message' => 'Pago actualizado.', 'pago' => $this->serializePago($pago)]);
     }
@@ -130,52 +128,8 @@ class ServidumbresController extends Controller
 
     public function generarCronograma(ContratoServidumbre $contrato): JsonResponse
     {
-        $inicio = $contrato->fecha_inicio ?? now();
-        $fin = $contrato->fecha_fin;
-        if (! $fin) {
-            $meses = $contrato->vigencia_meses ?: 12;
-            $fin = $inicio->copy()->addMonths($meses);
-        }
-        $stepMonths = match ($contrato->modalidad_pago) {
-            'MENSUAL' => 1,
-            'TRIMESTRAL' => 3,
-            'SEMESTRAL' => 6,
-            'ANUAL' => 12,
-            'GLOBAL' => null,
-            default => 1,
-        };
-        $created = 0;
-        $cursor = $inicio->copy();
-        $periodos = [];
-        if ($stepMonths === null) {
-            $periodos[] = $cursor->copy();
-        } else {
-            while ($cursor <= $fin && count($periodos) < 240) {
-                $periodos[] = $cursor->copy();
-                $cursor = $cursor->copy()->addMonths($stepMonths);
-            }
-        }
-        foreach ($periodos as $fecha) {
-            $periodo = $stepMonths === null ? 'GLOBAL' : $fecha->format('Y-m');
-            $exists = $contrato->pagos()->where('periodo', $periodo)->exists();
-            if ($exists) {
-                continue;
-            }
-            $tc = $contrato->moneda === 'USD' ? ((float) ($contrato->tipo_cambio_referencial ?? TipoCambio::vigenteUsdBob()?->tasa ?? 0)) : null;
-            $montoBob = $contrato->moneda === 'USD'
-                ? (($tc && $contrato->monto !== null) ? round(((float) $contrato->monto) * $tc, 2) : null)
-                : ($contrato->monto !== null ? round((float) $contrato->monto, 2) : null);
-            $contrato->pagos()->create([
-                'periodo' => $periodo,
-                'fecha_programada' => $fecha->toDateString(),
-                'monto' => $contrato->monto,
-                'moneda' => $contrato->moneda ?? 'BOB',
-                'tipo_cambio' => $tc ?: null,
-                'monto_bob' => $montoBob,
-                'estado' => $fecha->isPast() ? 'ATRASADO' : 'PENDIENTE',
-            ]);
-            $created++;
-        }
+        $created = $contrato->generarCronogramaFaltante(12);
+        $contrato->refresh();
 
         return response()->json(['message' => "Cronograma generado ($created pagos nuevos).", 'created' => $created]);
     }
@@ -286,6 +240,33 @@ class ServidumbresController extends Controller
         $data = $this->applyTipoCambioContrato($data);
 
         return $data;
+    }
+
+    private function autoGenerarCronograma(ContratoServidumbre $contrato): void
+    {
+        if (! in_array($contrato->estado, ['VIGENTE', 'POR_VENCER'], true)) {
+            $contrato->syncProximoPago();
+            return;
+        }
+        $contrato->generarCronogramaFaltante(12);
+    }
+
+    /**
+     * @param array<string,mixed> $data
+     */
+    private function syncPagoContrato(ContratoServidumbre $contrato, array $data): void
+    {
+        $updates = [];
+        if (($data['estado'] ?? null) === 'PAGADO') {
+            $updates['ultimo_pago'] = $data['fecha_pago'] ?? $data['fecha_programada'] ?? $contrato->ultimo_pago;
+        }
+        if (! empty($updates)) {
+            $contrato->update($updates);
+        }
+        $contrato->syncProximoPago();
+        if (in_array($contrato->estado, ['VIGENTE', 'POR_VENCER'], true) && ! $contrato->fecha_fin && $contrato->modalidad_pago !== 'GLOBAL') {
+            $contrato->generarCronogramaFaltante(12);
+        }
     }
 
     /**
