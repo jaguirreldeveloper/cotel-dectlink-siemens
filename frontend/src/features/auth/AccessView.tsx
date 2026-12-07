@@ -36,6 +36,16 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   const location = useLocation();
   const next = new URLSearchParams(location.search).get('next') || '';
 
+  const [sessionNotice, setSessionNotice] = useState<string | null>(() => {
+    try {
+      const msg = window.sessionStorage.getItem('cotel_auth_notice');
+      if (msg) window.sessionStorage.removeItem('cotel_auth_notice');
+      return msg;
+    } catch {
+      return null;
+    }
+  });
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -249,6 +259,12 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
               <p className="mt-2 text-sm text-slate-400">Usa tu cuenta corporativa de operador.</p>
             </div>
 
+            {sessionNotice && !errorMessage && (
+              <div className="mb-5 p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200 text-sm flex items-start gap-2.5" role="status">
+                <Info className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                <span>{sessionNotice}</span>
+              </div>
+            )}
             {errorMessage && (
               <div className="mb-5 p-3 rounded-lg bg-rose-950/40 border border-rose-800/60 text-rose-200 text-sm flex items-start gap-2.5" role="alert">
                 <Info className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />

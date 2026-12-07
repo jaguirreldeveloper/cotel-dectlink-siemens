@@ -18,7 +18,9 @@ use Throwable;
  */
 class OperatorToken
 {
-    private const DEFAULT_TTL_HOURS = 72;
+    public const TTL_HOURS_DEFAULT = 12;
+    public const TTL_HOURS_REMEMBER = 24 * 7; // 7 días
+    public const IDLE_TIMEOUT_MINUTES = 30;
 
     /**
      * Genera un token firmado y cifrado para el operador.
@@ -26,22 +28,59 @@ class OperatorToken
      * El nonce (`remember_token`) viaja dentro del payload y se compara contra
      * la base de datos en cada resolución: si el nonce rotó, el token queda
      * inválido. Si el operador aún no tiene nonce, se emite uno nuevo.
+     *
+     * @return array{token:string,expiresAt:string}
      */
-    public static function generate(Operador $operador, int $ttlHours = self::DEFAULT_TTL_HOURS): string
+    public static function issue(Operador $operador, bool $remember = false): array
     {
         if (! $operador->remember_token) {
             $operador->rotarNonceDeTokens();
         }
+
+        $ttlHours = $remember ? self::TTL_HOURS_REMEMBER : self::TTL_HOURS_DEFAULT;
+        $exp = time() + ($ttlHours * 3600);
 
         $payload = [
             'id' => $operador->id,
             'email' => $operador->email,
             'role' => $operador->role,
             'nonce' => (string) $operador->remember_token,
-            'exp' => time() + ($ttlHours * 3600),
+            'exp' => $exp,
+            'rm' => $remember,
         ];
 
-        return Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR));
+        return [
+            'token' => Crypt::encryptString(json_encode($payload, JSON_THROW_ON_ERROR)),
+            'expiresAt' => gmdate('c', $exp),
+        ];
+    }
+
+    /**
+     * Compatibilidad: genera solo el token.
+     */
+    public static function generate(Operador $operador, int $ttlHours = self::TTL_HOURS_DEFAULT): string
+    {
+        return self::issue($operador, $ttlHours > self::TTL_HOURS_DEFAULT)['token'];
+    }
+
+    /**
+     * Devuelve la fecha de expiración (ISO8601) del token de la petición, si es válido.
+     */
+    public static function expiresAt(Request $request): ?string
+    {
+        $rawToken = $request->bearerToken() ?? $request->header('x-operator-token');
+        if (! is_string($rawToken) || trim($rawToken) === '') {
+            return null;
+        }
+        try {
+            $decrypted = Crypt::decryptString(trim($rawToken));
+            /** @var array{exp?: int} $payload */
+            $payload = json_decode($decrypted, true, 512, JSON_THROW_ON_ERROR);
+            $exp = $payload['exp'] ?? null;
+            return is_int($exp) ? gmdate('c', $exp) : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

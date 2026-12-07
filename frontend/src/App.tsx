@@ -362,11 +362,40 @@ export default function App() {
     return <Navigate to={`/acceso?next=${encodeURIComponent(next)}`} replace />;
   }
 
+  const sessionWarning = auth.sessionWarning;
+  const sessionWarningMinutes = sessionWarning ? Math.max(0, Math.ceil(sessionWarning.remainingMs / 60000)) : 0;
+
   return (
     <CeldasFiltersProvider>
     <GisFiltersProvider>
     <ErrorBoundary>
       <div className='min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans print:min-h-0 print:h-auto print:bg-white print:text-slate-900'>
+        {sessionWarning && !auth.isDemoMode && (
+          <div className="print:hidden fixed bottom-4 right-4 z-[80] max-w-sm rounded-xl border border-amber-400/40 bg-slate-900 text-slate-100 shadow-2xl p-4">
+            <p className="text-sm font-semibold text-amber-300">Tu sesión está por vencer</p>
+            <p className="mt-1 text-xs text-slate-300">
+              {sessionWarning.kind === 'idle'
+                ? `Por inactividad, la sesión se cerrará en aprox. ${sessionWarningMinutes} min.`
+                : `Por seguridad, la sesión vencerá en aprox. ${sessionWarningMinutes} min.`}
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void auth.keepSessionAlive()}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-semibold hover:bg-amber-400"
+              >
+                Seguir conectado
+              </button>
+              <button
+                type="button"
+                onClick={auth.logout}
+                className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-200 text-xs hover:bg-slate-800"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        )}
         <div className='print:hidden'>
         <UnifiedHeader
           dataSource={data.dataSource}
