@@ -16,6 +16,7 @@ import {
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
 import { Modal } from '@/shared/ui/Modal';
+import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://127.0.0.1:8010';
 
@@ -204,10 +205,13 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
           <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
 
           <div className="relative">
-            <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              Volver al inicio
-            </Link>
+            <div className="flex items-center justify-between gap-4">
+              <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+                <ArrowLeft className="w-4 h-4" />
+                Volver al inicio
+              </Link>
+              <ThemeToggle />
+            </div>
 
             <div className="mt-10 flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-400">

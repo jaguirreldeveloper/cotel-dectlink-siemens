@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Lock, Mail, Radio } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://127.0.0.1:8010';
 
@@ -65,10 +66,13 @@ export function ResetPasswordView() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center px-6 py-10">
       <div className="w-full max-w-md">
-        <Link to="/acceso" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors mb-8">
-          <ArrowLeft className="w-4 h-4" />
-          Volver al acceso
-        </Link>
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <Link to="/acceso" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            Volver al acceso
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="flex items-center gap-3 mb-8">
           <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-400">

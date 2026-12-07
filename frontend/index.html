@@ -7,6 +7,17 @@
     <meta name="description" content="COTEL R.L. - Sistema de Gestión de Planta Externa Siemens DECTlink & Migraciones" />
     <meta name="theme-color" content="#0f172a" />
     <title>COTEL DECTlink - Gestión de Planta Externa</title>
+    <script>
+      (function () {
+        try {
+          var key = 'cotel_theme';
+          var pref = localStorage.getItem(key);
+          var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
