@@ -157,6 +157,8 @@ export interface TipoCambio {
   moneda_origen: string;
   moneda_destino: string;
   tasa: number;
+  tasa_compra?: number | null;
+  tasa_venta?: number | null;
   fuente?: string | null;
 }
 
@@ -167,7 +169,7 @@ export async function fetchTipoCambioVigente(): Promise<TipoCambio | null> {
   return data.tipo_cambio ?? null;
 }
 
-export async function saveTipoCambio(input: { fecha: string; tasa: number; fuente?: string }): Promise<TipoCambio> {
+export async function saveTipoCambio(input: { fecha: string; tasa: number; tasa_compra?: number | null; tasa_venta?: number | null; fuente?: string }): Promise<TipoCambio> {
   const res = await apiFetch('/api/servidumbres/tipo-cambio', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

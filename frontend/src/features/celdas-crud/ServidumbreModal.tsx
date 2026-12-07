@@ -28,6 +28,8 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
   const [resumen, setResumen] = useState<Record<string, number> | null>(null);
   const [tipoCambio, setTipoCambio] = useState<number | null>(null);
   const [nuevaTasa, setNuevaTasa] = useState('');
+  const [tasaCompra, setTasaCompra] = useState('');
+  const [tasaVenta, setTasaVenta] = useState('');
   const [form, setForm] = useState<ContratoServidumbreInput | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -46,7 +48,7 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
       .catch((e) => notify(e instanceof Error ? e.message : 'Error al cargar contratos', 'error'))
       .finally(() => setLoading(false));
     fetchResumenServidumbre().then((r) => setResumen(r.resumen)).catch(() => {});
-    fetchTipoCambioVigente().then((tc) => { if (tc) { setTipoCambio(tc.tasa); setNuevaTasa(String(tc.tasa)); } }).catch(() => {});
+    fetchTipoCambioVigente().then((tc) => { if (tc) { const ref = tc.tasa_venta ?? tc.tasa; setTipoCambio(ref); setNuevaTasa(String(ref)); setTasaCompra(tc.tasa_compra != null ? String(tc.tasa_compra) : ''); setTasaVenta(tc.tasa_venta != null ? String(tc.tasa_venta) : String(tc.tasa)); } }).catch(() => {});
   }, [isOpen, celda, notify]);
 
   if (!celda) return null;
@@ -107,9 +109,10 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
           </div>
           <div className="flex items-end gap-2">
             {canManage && (
-              <div className="flex items-end gap-2 text-xs">
-                <div><label className="block text-[10px] text-slate-500 mb-1">TC USD/BOB</label><input className="w-28 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs" type="number" step="0.0001" value={nuevaTasa} onChange={(e)=>setNuevaTasa(e.target.value)} placeholder="6.96" /></div>
-                <Button size="sm" variant="secondary" onClick={async ()=>{ const v=Number(nuevaTasa); if(!v||v<=0){notify('Ingresa un tipo de cambio válido.','warning'); return;} try{ const tc=await saveTipoCambio({fecha:new Date().toISOString().slice(0,10), tasa:v, fuente:'MANUAL'}); setTipoCambio(tc.tasa); notify('Tipo de cambio guardado.','success'); } catch(e){ notify(e instanceof Error?e.message:'No se pudo guardar TC.','error'); } }}>Guardar TC</Button>
+              <div className="flex items-end gap-2 text-xs flex-wrap">
+                <div><label className="block text-[10px] text-slate-500 mb-1">Compra (Bs/$us)</label><input className="w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs" type="number" step="0.0001" value={tasaCompra} onChange={(e)=>setTasaCompra(e.target.value)} placeholder="6.86" /></div>
+                <div><label className="block text-[10px] text-slate-500 mb-1">Venta/Ref (Bs/$us)</label><input className="w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs" type="number" step="0.0001" value={tasaVenta || nuevaTasa} onChange={(e)=>{ setTasaVenta(e.target.value); setNuevaTasa(e.target.value); }} placeholder="6.96" /></div>
+                <Button size="sm" variant="secondary" onClick={async ()=>{ const venta=Number(tasaVenta || nuevaTasa); const compra=tasaCompra?Number(tasaCompra):null; if(!venta||venta<=0){notify('Ingresa un tipo de cambio válido.','warning'); return;} try{ const tc=await saveTipoCambio({fecha:new Date().toISOString().slice(0,10), tasa:venta, tasa_compra:compra, tasa_venta:venta, fuente:'MANUAL'}); const ref=tc.tasa_venta ?? tc.tasa; setTipoCambio(ref); setNuevaTasa(String(ref)); setTasaVenta(String(ref)); if(tc.tasa_compra!=null) setTasaCompra(String(tc.tasa_compra)); notify('Tipo de cambio guardado.','success'); } catch(e){ notify(e instanceof Error?e.message:'No se pudo guardar TC.','error'); } }}>Guardar TC</Button>
               </div>
             )}
             {canManage && <Button size="sm" variant="primary" onClick={startNew}>Nuevo contrato</Button>}

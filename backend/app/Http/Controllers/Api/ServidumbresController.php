@@ -227,11 +227,19 @@ class ServidumbresController extends Controller
         $data = $request->validate([
             'fecha' => ['required', 'date'],
             'tasa' => ['required', 'numeric', 'min:0.000001'],
+            'tasa_compra' => ['nullable', 'numeric', 'min:0.000001'],
+            'tasa_venta' => ['nullable', 'numeric', 'min:0.000001'],
             'fuente' => ['nullable', 'string', 'max:60'],
         ]);
         $tc = TipoCambio::updateOrCreate(
             ['fecha' => $data['fecha'], 'moneda_origen' => 'USD', 'moneda_destino' => 'BOB'],
-            ['tasa' => $data['tasa'], 'fuente' => $data['fuente'] ?? 'MANUAL', 'activo' => true]
+            [
+                'tasa' => $data['tasa'],
+                'tasa_compra' => $data['tasa_compra'] ?? null,
+                'tasa_venta' => $data['tasa_venta'] ?? $data['tasa'],
+                'fuente' => $data['fuente'] ?? 'MANUAL',
+                'activo' => true,
+            ]
         );
         return response()->json(['message' => 'Tipo de cambio guardado.', 'tipo_cambio' => $this->serializeTipoCambio($tc)], 201);
     }
@@ -427,6 +435,8 @@ class ServidumbresController extends Controller
             'moneda_origen' => $tc->moneda_origen,
             'moneda_destino' => $tc->moneda_destino,
             'tasa' => (float) $tc->tasa,
+            'tasa_compra' => $tc->tasa_compra !== null ? (float) $tc->tasa_compra : null,
+            'tasa_venta' => $tc->tasa_venta !== null ? (float) $tc->tasa_venta : null,
             'fuente' => $tc->fuente,
         ];
     }
