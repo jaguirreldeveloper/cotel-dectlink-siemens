@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['fecha', 'moneda_origen', 'moneda_destino', 'tasa', 'fuente', 'activo'])]
+#[Fillable(['fecha', 'moneda_origen', 'moneda_destino', 'tasa', 'tasa_compra', 'tasa_venta', 'fuente', 'activo'])]
 class TipoCambio extends Model
 {
     protected $table = 'tipos_cambio';
@@ -15,6 +15,8 @@ class TipoCambio extends Model
         return [
             'fecha' => 'date',
             'tasa' => 'decimal:6',
+            'tasa_compra' => 'decimal:6',
+            'tasa_venta' => 'decimal:6',
             'activo' => 'boolean',
         ];
     }
