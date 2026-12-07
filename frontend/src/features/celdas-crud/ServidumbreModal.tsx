@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@/shared/ui/Modal';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-import { fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
+import { aplicarReajusteServidumbre, fetchPagosServidumbre, fetchResumenServidumbre, fetchServidumbres, generarCronogramaServidumbre, savePagoServidumbre, saveServidumbre, type ContratoServidumbre, type ContratoServidumbreInput, type PagoServidumbre, type PagoServidumbreInput } from './servitudesApi';
 
 interface Props {
   isOpen: boolean;
@@ -128,7 +128,11 @@ export function ServidumbreModal({ isOpen, onClose, celda, canManage, notify }: 
               <div><label className="block text-xs mb-1">Último pago</label><Input type="date" value={form.ultimo_pago ?? ''} onChange={(e) => set('ultimo_pago', e.target.value)} /></div>
               <div className="sm:col-span-2"><label className="block text-xs mb-1">Observaciones</label><textarea className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm" rows={2} value={form.observaciones ?? ''} onChange={(e) => set('observaciones', e.target.value)} /></div>
             </div>
-            <div className="flex gap-2 justify-end"><Button variant="secondary" onClick={() => { setForm(null); setEditingId(null); }}>Cancelar</Button><Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? 'Guardando…' : 'Guardar contrato'}</Button></div>
+            <div className="flex gap-2 justify-end">
+              {editingId && canManage && <Button variant="secondary" onClick={async () => { try { const msg = await aplicarReajusteServidumbre(editingId); notify(msg,'success'); const refreshed = await fetchServidumbres(celda.id); setItems(refreshed); const current = refreshed.find(x=>x.id===editingId); if(current) startEdit(current); } catch(e){ notify(e instanceof Error ? e.message : 'No se pudo aplicar reajuste','error'); } }}>Aplicar reajuste</Button>}
+              <Button variant="secondary" onClick={() => { setForm(null); setEditingId(null); }}>Cancelar</Button>
+              <Button variant="primary" onClick={() => void save()} disabled={saving}>{saving ? 'Guardando…' : 'Guardar contrato'}</Button>
+            </div>
           </div>
         )}
 

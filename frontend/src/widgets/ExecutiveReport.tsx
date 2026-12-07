@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
-import { FileText, CheckCircle2, AlertOctagon, TrendingUp, Cpu, Landmark, Sparkles, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FileText, CheckCircle2, AlertOctagon, TrendingUp, Cpu, Landmark, Sparkles, ShieldAlert, Handshake } from 'lucide-react';
 import { EnrichedSubscriberRecord, AuditIssue } from '@/entities/subscriber/types';
 import { Card } from '@/shared/ui/Card';
 import { Button } from '@/shared/ui/Button';
+import { apiFetch } from '@/shared/utils/apiFetch';
 
 interface ExecutiveReportProps {
   records: EnrichedSubscriberRecord[];
@@ -30,6 +31,16 @@ export const ExecutiveReport: React.FC<ExecutiveReportProps> = ({ records, audit
 
   const tilataPct = ((tilataCluster / total) * 100).toFixed(1);
   const celda17Pct = ((celda17Count / total) * 100).toFixed(1);
+
+  const [servResumen, setServResumen] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    apiFetch('/api/servidumbres/resumen')
+      .then(async (res) => { if (!res.ok) return null; return (await res.json()) as { resumen?: Record<string, number> }; })
+      .then((data) => { if (alive && data?.resumen) setServResumen(data.resumen); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -102,6 +113,24 @@ export const ExecutiveReport: React.FC<ExecutiveReportProps> = ({ records, audit
             Implicancia: Clientes corporativos de alta criticidad que requieren Acuerdos de Nivel de Servicio (SLA) prioritarios.
           </div>
         </Card>
+
+        {servResumen && (
+          <Card>
+            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 mb-2 font-semibold text-sm">
+              <Handshake className="w-4 h-4" />
+              <span>4. Servidumbre y Contratos</span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Contratos vigentes: <strong className="text-slate-900 dark:text-white">{servResumen.vigentes ?? 0}</strong>. Por vencer en 30 días: <strong className={(servResumen.por_vencer_30 ?? 0) > 0 ? 'text-amber-600' : 'text-slate-900 dark:text-white'}>{servResumen.por_vencer_30 ?? 0}</strong>, en 90 días: <strong>{servResumen.por_vencer_90 ?? 0}</strong>.
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">
+              Pagos pendientes: <strong>{servResumen.pagos_pendientes ?? 0}</strong> · Atrasados: <strong className={(servResumen.pagos_atrasados ?? 0) > 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white'}>{servResumen.pagos_atrasados ?? 0}</strong>
+            </p>
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500">
+              Control de sitios RFP: propietarios, vigencia y obligaciones económicas.
+            </div>
+          </Card>
+        )}
       </div>
 
       {/* Deep-dive Technical Observations */}
