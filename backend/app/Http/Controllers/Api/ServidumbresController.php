@@ -33,11 +33,12 @@ class ServidumbresController extends Controller
             $query->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()]);
         }
         if ($request->filled('q')) {
-            $q = trim((string) $request->string('q'));
+            $q = mb_strtolower(trim((string) $request->string('q')));
             $query->where(function ($sub) use ($q) {
-                $sub->where('propietario_nombre', 'ilike', "%{$q}%")
-                    ->orWhere('propietario_documento', 'ilike', "%{$q}%")
-                    ->orWhere('direccion_predio', 'ilike', "%{$q}%");
+                $like = "%{$q}%";
+                $sub->whereRaw('LOWER(propietario_nombre) LIKE ?', [$like])
+                    ->orWhereRaw("LOWER(COALESCE(propietario_documento, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(direccion_predio, '')) LIKE ?", [$like]);
             });
         }
 
