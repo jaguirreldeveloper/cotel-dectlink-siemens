@@ -195,18 +195,18 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         {/* Brand panel */}
-        <section className="relative overflow-hidden border-b border-slate-800 lg:border-b-0 lg:border-r bg-[#0b1220] px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between">
-          <div className="absolute inset-0 opacity-[0.18]" aria-hidden="true"
+        <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 lg:border-b-0 lg:border-r bg-white dark:bg-[#0b1220] px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between">
+          <div className="absolute inset-0 opacity-[0.08] dark:opacity-[0.18]" aria-hidden="true"
             style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.18) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
           <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-500/10 blur-3xl" aria-hidden="true" />
           <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
 
           <div className="relative">
             <div className="flex items-center justify-between gap-4">
-              <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors">
+              <Link to="/" className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 Volver al inicio
               </Link>
@@ -218,70 +218,69 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
                 <Radio className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-white font-bold tracking-tight text-lg leading-none">COTEL R.L.</p>
-                <p className="text-xs text-brand-300 mt-1 tracking-wide uppercase">Siemens DECTlink · Planta Externa</p>
+                <p className="text-slate-950 dark:text-white font-bold tracking-tight text-lg leading-none">COTEL R.L.</p>
+                <p className="text-xs text-brand-700 dark:text-brand-300 mt-1 tracking-wide uppercase">Siemens DECTlink · Planta Externa</p>
               </div>
             </div>
 
-            <p className="mt-10 text-xs font-semibold tracking-[0.2em] uppercase text-slate-400">Acceso seguro</p>
-            <h1 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-white max-w-xl leading-[1.1]">
+            <p className="mt-10 text-xs font-semibold tracking-[0.2em] uppercase text-slate-500 dark:text-slate-400">Acceso seguro</p>
+            <h1 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 dark:text-white max-w-xl leading-[1.1]">
               Consola operativa de red inalámbrica fija.
             </h1>
-            <p className="mt-5 text-base text-slate-400 max-w-lg leading-relaxed">
+            <p className="mt-5 text-base text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed">
               Ingresa para gestionar padrón, celdas RFP, cobertura y operación técnica en El Alto, La Paz y zonas de servicio.
             </p>
 
             <dl className="mt-10 grid gap-4 sm:grid-cols-2 max-w-lg">
-              <div className="border-t border-slate-700/80 pt-4">
-                <dt className="text-xs uppercase tracking-wide text-slate-500 flex items-center gap-2"><Signal className="w-3.5 h-3.5 text-brand-400" />Banda operativa</dt>
-                <dd className="mt-2 text-sm text-slate-200">1880–1900 MHz (DECT)</dd>
+              <div className="border-t border-slate-200 dark:border-slate-700/80 pt-4">
+                <dt className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 flex items-center gap-2"><Signal className="w-3.5 h-3.5 text-brand-400" />Banda operativa</dt>
+                <dd className="mt-2 text-sm text-slate-700 dark:text-slate-200">1880–1900 MHz (DECT)</dd>
               </div>
-              <div className="border-t border-slate-700/80 pt-4">
-                <dt className="text-xs uppercase tracking-wide text-slate-500 flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-emerald-400" />Área de servicio</dt>
-                <dd className="mt-2 text-sm text-slate-200">El Alto · Viacha · Laja · entorno EAI</dd>
+              <div className="border-t border-slate-200 dark:border-slate-700/80 pt-4">
+                <dt className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-emerald-400" />Área de servicio</dt>
+                <dd className="mt-2 text-sm text-slate-700 dark:text-slate-200">El Alto · Viacha · Laja · entorno EAI</dd>
               </div>
-              <div className="border-t border-slate-700/80 pt-4">
-                <dt className="text-xs uppercase tracking-wide text-slate-500 flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-amber-400" />Uso</dt>
-                <dd className="mt-2 text-sm text-slate-200">Interno, con roles y trazabilidad</dd>
+              <div className="border-t border-slate-200 dark:border-slate-700/80 pt-4">
+                <dt className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-500 flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-amber-400" />Uso</dt>
+                <dd className="mt-2 text-sm text-slate-700 dark:text-slate-200">Interno, con roles y trazabilidad</dd>
               </div>
-              <div className="border-t border-slate-700/80 pt-4">
+              <div className="border-t border-slate-200 dark:border-slate-700/80 pt-4">
                 <dt className="text-xs uppercase tracking-wide text-slate-500">Soporte</dt>
-                <dd className="mt-2 text-sm text-slate-200">{SUPPORT_EMAIL}</dd>
+                <dd className="mt-2 text-sm text-slate-700 dark:text-slate-200">{SUPPORT_EMAIL}</dd>
               </div>
             </dl>
           </div>
 
-          <p className="relative mt-10 text-xs text-slate-500">© 2026 COTEL R.L. · La Paz, Bolivia.</p>
+          <p className="relative mt-10 text-xs text-slate-500 dark:text-slate-500">© 2026 COTEL R.L. · La Paz, Bolivia.</p>
         </section>
 
         {/* Form panel */}
-        <section className="px-6 py-10 sm:px-10 lg:px-14 flex items-center justify-center bg-slate-950">
+        <section className="px-6 py-10 sm:px-10 lg:px-14 flex items-center justify-center bg-slate-50 dark:bg-slate-950">
           <div className="w-full max-w-md">
             <div className="mb-8">
-              <p className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-400">COTEL DECTlink</p>
-              <h2 className="mt-3 text-2xl font-bold text-white tracking-tight">Iniciar sesión</h2>
-              <p className="mt-2 text-sm text-slate-400">Usa tu cuenta corporativa de operador.</p>
+              <p className="text-xs font-semibold tracking-[0.18em] uppercase text-brand-700 dark:text-brand-400">COTEL DECTlink</p>
+              <h2 className="mt-3 text-2xl font-bold text-slate-950 dark:text-white tracking-tight">Iniciar sesión</h2>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Usa tu cuenta corporativa de operador.</p>
             </div>
 
             {sessionNotice && !errorMessage && (
-              <div className="mb-5 p-3 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-200 text-sm flex items-start gap-2.5" role="status">
-                <Info className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+              <div className="mb-5 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-sm flex items-start gap-2.5" role="status">
+                <Info className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                 <span>{sessionNotice}</span>
               </div>
             )}
             {errorMessage && (
-              <div className="mb-5 p-3 rounded-lg bg-rose-950/40 border border-rose-800/60 text-rose-200 text-sm flex items-start gap-2.5" role="alert">
-                <Info className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+              <div className="mb-5 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-200 text-sm flex items-start gap-2.5" role="alert">
+                <Info className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label htmlFor="access-email" className="block text-sm font-medium text-slate-200 mb-1.5">Correo electrónico</label>
+                <label htmlFor="access-email" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">Correo electrónico</label>
                 <Input
                   id="access-email"
-                  dark
                   type="email"
                   icon={Mail}
                   required
@@ -295,14 +294,13 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="access-password" className="block text-sm font-medium text-slate-200">Contraseña</label>
-                  <button type="button" onClick={openForgot} className="text-xs text-brand-400 hover:text-brand-300 transition-colors">
+                  <label htmlFor="access-password" className="block text-sm font-medium text-slate-700 dark:text-slate-200">Contraseña</label>
+                  <button type="button" onClick={openForgot} className="text-xs text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 transition-colors">
                     ¿Olvidaste tu contraseña?
                   </button>
                 </div>
                 <Input
                   id="access-password"
-                  dark
                   type={showPassword ? 'text' : 'password'}
                   icon={Lock}
                   required
@@ -314,7 +312,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="text-slate-400 hover:text-slate-200 transition-colors"
+                      className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                       aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -324,12 +322,12 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-800 text-brand-600 focus:ring-brand-500 w-4 h-4"
+                  className="rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-brand-600 focus:ring-brand-500 w-4 h-4"
                 />
                 <span>Recordar sesión en este equipo</span>
               </label>
@@ -349,19 +347,19 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
               </Button>
             </form>
 
-            <div className="mt-8 space-y-4 border-t border-slate-800 pt-6">
+            <div className="mt-8 space-y-4 border-t border-slate-200 dark:border-slate-800 pt-6">
               <button
                 type="button"
                 onClick={() => { onEnterDemo(); navigate('/'); }}
-                className="w-full py-2.5 px-3 rounded-lg bg-transparent hover:bg-slate-900 text-slate-300 hover:text-white text-sm border border-slate-800 transition flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-3 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-sm border border-slate-300 dark:border-slate-800 transition flex items-center justify-center gap-2"
               >
-                <Eye className="w-4 h-4 text-slate-400" />
+                <Eye className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 Entrar en modo consulta (solo lectura)
               </button>
 
-              <p className="text-sm text-slate-400 text-center">
+              <p className="text-sm text-slate-600 dark:text-slate-400 text-center">
                 ¿No tienes cuenta?{' '}
-                <button type="button" onClick={() => { setRequestSent(null); setRequestOpen(true); }} className="text-brand-400 hover:text-brand-300 font-medium">
+                <button type="button" onClick={() => { setRequestSent(null); setRequestOpen(true); }} className="text-brand-700 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 font-medium">
                   Solicitar acceso
                 </button>
               </p>
