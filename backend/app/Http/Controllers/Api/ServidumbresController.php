@@ -302,6 +302,7 @@ class ServidumbresController extends Controller
             'tipo_reajuste' => $c->tipo_reajuste,
             'reajuste_valor' => $c->reajuste_valor !== null ? (float) $c->reajuste_valor : null,
             'reajuste_cada_meses' => $c->reajuste_cada_meses,
+            'ultimo_reajuste_at' => $c->ultimo_reajuste_at?->toDateString(),
             'dia_pago' => $c->dia_pago,
             'proximo_pago' => $c->proximo_pago?->toDateString(),
             'ultimo_pago' => $c->ultimo_pago?->toDateString(),

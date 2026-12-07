@@ -10,7 +10,7 @@ class ActualizarServidumbresCommand extends Command
 {
     protected $signature = 'servidumbre:actualizar-estados';
 
-    protected $description = 'Actualiza estados de contratos/pagos de servidumbre (vencidos, por vencer, pagos atrasados)';
+    protected $description = 'Actualiza estados de contratos/pagos de servidumbre (vencidos, por vencer, pagos atrasados, reajustes)';
 
     public function handle(): int
     {
@@ -35,9 +35,37 @@ class ActualizarServidumbresCommand extends Command
             ->whereDate('fecha_fin', '<=', $hoy->copy()->addDays(30))
             ->update(['estado' => 'POR_VENCER']);
 
+        $reajustesAplicados = 0;
+        ContratoServidumbre::query()
+            ->where('estado', 'VIGENTE')
+            ->whereIn('tipo_reajuste', ['FIJO', 'IPC'])
+            ->whereNotNull('reajuste_valor')
+            ->whereNotNull('reajuste_cada_meses')
+            ->whereNotNull('monto')
+            ->get()
+            ->each(function (ContratoServidumbre $c) use ($hoy, &$reajustesAplicados): void {
+                $valor = (float) $c->reajuste_valor;
+                $meses = (int) $c->reajuste_cada_meses;
+                $monto = (float) $c->monto;
+                if ($valor <= 0 || $meses <= 0 || $monto <= 0) {
+                    return;
+                }
+                $base = $c->ultimo_reajuste_at ?? $c->fecha_inicio;
+                if (! $base) {
+                    return;
+                }
+                $proximo = $base->copy()->addMonths($meses);
+                if ($proximo->lte($hoy)) {
+                    $nuevo = round($monto * (1 + ($valor / 100)), 2);
+                    $c->update(['monto' => $nuevo, 'ultimo_reajuste_at' => $hoy->toDateString()]);
+                    $reajustesAplicados++;
+                }
+            });
+
         $this->info("Pagos marcados como ATRASADO: {$pagosAtrasados}");
         $this->info("Contratos marcados como VENCIDO: {$contratosVencidos}");
         $this->info("Contratos marcados como POR_VENCER: {$contratosPorVencer}");
+        $this->info("Reajustes automáticos aplicados: {$reajustesAplicados}");
 
         return self::SUCCESS;
     }
