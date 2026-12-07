@@ -65,7 +65,18 @@ class ActualizarServidumbresCommand extends Command
         $this->info("Pagos marcados como ATRASADO: {$pagosAtrasados}");
         $this->info("Contratos marcados como VENCIDO: {$contratosVencidos}");
         $this->info("Contratos marcados como POR_VENCER: {$contratosPorVencer}");
+        $cronogramasCreados = 0;
+        ContratoServidumbre::query()
+            ->whereIn('estado', ['VIGENTE', 'POR_VENCER'])
+            ->whereNotNull('fecha_inicio')
+            ->whereNotNull('monto')
+            ->get()
+            ->each(function (ContratoServidumbre $c) use (&$cronogramasCreados): void {
+                $cronogramasCreados += $c->generarCronogramaFaltante(12);
+            });
+
         $this->info("Reajustes automáticos aplicados: {$reajustesAplicados}");
+        $this->info("Pagos de cronograma auto-generados: {$cronogramasCreados}");
 
         return self::SUCCESS;
     }

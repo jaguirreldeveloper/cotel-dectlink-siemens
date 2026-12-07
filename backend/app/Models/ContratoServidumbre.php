@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use App\Models\TipoCambio;
 
 #[Fillable([
     'id_celda',
@@ -82,5 +84,89 @@ class ContratoServidumbre extends Model
     public function propietarios(): HasMany
     {
         return $this->hasMany(ContratoServidumbrePropietario::class, 'contrato_servidumbre_id');
+    }
+
+    public function generarCronogramaFaltante(?int $horizonMonths = 12): int
+    {
+        $inicio = $this->fecha_inicio ? Carbon::parse($this->fecha_inicio) : now()->startOfDay();
+        $fin = $this->fecha_fin ? Carbon::parse($this->fecha_fin) : null;
+        if (! $fin) {
+            $meses = $this->vigencia_meses ?: $horizonMonths ?: 12;
+            $fin = $inicio->copy()->addMonths($meses);
+        }
+        // horizonte rodante: si no hay fecha_fin explicita, asegurar al menos N meses hacia adelante
+        if (! $this->fecha_fin && $horizonMonths) {
+            $horizonEnd = now()->startOfDay()->addMonths($horizonMonths);
+            if ($fin->lt($horizonEnd)) {
+                $fin = $horizonEnd;
+            }
+        }
+
+        $stepMonths = match ($this->modalidad_pago) {
+            'MENSUAL' => 1,
+            'TRIMESTRAL' => 3,
+            'SEMESTRAL' => 6,
+            'ANUAL' => 12,
+            'GLOBAL' => null,
+            default => 1,
+        };
+
+        $created = 0;
+        $cursor = $inicio->copy();
+        $periodos = [];
+        if ($stepMonths === null) {
+            $periodos[] = $cursor->copy();
+        } else {
+            while ($cursor <= $fin && count($periodos) < 240) {
+                $periodos[] = $cursor->copy();
+                $cursor = $cursor->copy()->addMonths($stepMonths);
+            }
+        }
+
+        foreach ($periodos as $fecha) {
+            $fechaProgramada = $this->ajustarDiaPago($fecha);
+            $periodo = $stepMonths === null ? 'GLOBAL' : $fechaProgramada->format('Y-m');
+            $exists = $this->pagos()->where('periodo', $periodo)->exists();
+            if ($exists) {
+                continue;
+            }
+            $tc = $this->moneda === 'USD' ? ((float) ($this->tipo_cambio_referencial ?? TipoCambio::vigenteUsdBob()?->tasa ?? 0)) : null;
+            $montoBob = $this->moneda === 'USD'
+                ? (($tc && $this->monto !== null) ? round(((float) $this->monto) * $tc, 2) : null)
+                : ($this->monto !== null ? round((float) $this->monto, 2) : null);
+            $this->pagos()->create([
+                'periodo' => $periodo,
+                'fecha_programada' => $fechaProgramada->toDateString(),
+                'monto' => $this->monto,
+                'moneda' => $this->moneda ?? 'BOB',
+                'tipo_cambio' => $tc ?: null,
+                'monto_bob' => $montoBob,
+                'estado' => $fechaProgramada->isPast() ? 'ATRASADO' : 'PENDIENTE',
+            ]);
+            $created++;
+        }
+
+        $this->syncProximoPago();
+        return $created;
+    }
+
+    public function syncProximoPago(): void
+    {
+        $next = $this->pagos()
+            ->whereIn('estado', ['PENDIENTE', 'ATRASADO'])
+            ->whereNotNull('fecha_programada')
+            ->orderBy('fecha_programada')
+            ->first();
+        $this->update(['proximo_pago' => $next?->fecha_programada]);
+    }
+
+    private function ajustarDiaPago(Carbon $fecha): Carbon
+    {
+        $dia = (int) ($this->dia_pago ?? 0);
+        if ($dia < 1 || $dia > 31) {
+            return $fecha->copy();
+        }
+        $candidato = $fecha->copy()->day(min($dia, $fecha->copy()->endOfMonth()->day));
+        return $candidato;
     }
 }
