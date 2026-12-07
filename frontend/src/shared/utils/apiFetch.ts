@@ -10,6 +10,7 @@
 const STORAGE_ADMIN_KEY = 'cotel_admin_token';
 const STORAGE_OPERATOR_TOKEN_KEY = 'cotel_operator_token';
 const STORAGE_OPERATOR_USER_KEY = 'cotel_operator_user';
+const STORAGE_OPERATOR_SESSION_KEY = 'cotel_operator_session';
 
 export function getStoredAdminToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -63,6 +64,38 @@ export function setStoredOperatorToken(token: string, persist = true): void {
   }
 }
 
+export type StoredSessionMeta = {
+  expiresAt?: string | null;
+  idleTimeoutMinutes?: number | null;
+};
+
+export function getStoredSessionMeta(): StoredSessionMeta | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_OPERATOR_SESSION_KEY) ||
+      window.sessionStorage.getItem(STORAGE_OPERATOR_SESSION_KEY);
+    return raw ? JSON.parse(raw) as StoredSessionMeta : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredSessionMeta(meta: StoredSessionMeta, persist = true): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const serialized = JSON.stringify(meta);
+    if (persist) {
+      window.localStorage.setItem(STORAGE_OPERATOR_SESSION_KEY, serialized);
+      window.sessionStorage.removeItem(STORAGE_OPERATOR_SESSION_KEY);
+    } else {
+      window.sessionStorage.setItem(STORAGE_OPERATOR_SESSION_KEY, serialized);
+      window.localStorage.removeItem(STORAGE_OPERATOR_SESSION_KEY);
+    }
+  } catch {
+    // ignorar
+  }
+}
+
 export function clearStoredOperatorToken(): void {
   if (typeof window === 'undefined') return;
   try {
@@ -70,6 +103,8 @@ export function clearStoredOperatorToken(): void {
     window.sessionStorage.removeItem(STORAGE_OPERATOR_TOKEN_KEY);
     window.localStorage.removeItem(STORAGE_OPERATOR_USER_KEY);
     window.sessionStorage.removeItem(STORAGE_OPERATOR_USER_KEY);
+    window.localStorage.removeItem(STORAGE_OPERATOR_SESSION_KEY);
+    window.sessionStorage.removeItem(STORAGE_OPERATOR_SESSION_KEY);
   } catch {
     // ignorar
   }

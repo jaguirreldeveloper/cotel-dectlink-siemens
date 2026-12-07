@@ -31,6 +31,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'remember' => ['nullable', 'boolean'],
         ], [
             'email.required' => 'El correo electrónico es requerido.',
             'email.email' => 'Ingrese un correo electrónico válido.',
@@ -55,10 +56,13 @@ class AuthController extends Controller
         $operador->last_login_at = now()->toDateTimeString();
         $operador->save();
 
-        $token = OperatorToken::generate($operador);
+        $remember = (bool) ($validated['remember'] ?? false);
+        $issued = OperatorToken::issue($operador, $remember);
 
         return response()->json([
-            'token' => $token,
+            'token' => $issued['token'],
+            'expiresAt' => $issued['expiresAt'],
+            'idleTimeoutMinutes' => OperatorToken::IDLE_TIMEOUT_MINUTES,
             'operador' => $this->perfil($operador),
             'message' => 'Inicio de sesión exitoso.',
         ]);
@@ -79,6 +83,8 @@ class AuthController extends Controller
 
         return response()->json([
             'operador' => $this->perfil($operador),
+            'expiresAt' => OperatorToken::expiresAt($request),
+            'idleTimeoutMinutes' => OperatorToken::IDLE_TIMEOUT_MINUTES,
         ]);
     }
 
