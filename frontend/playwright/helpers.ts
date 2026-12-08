@@ -68,7 +68,7 @@ export async function seedOperatorSession(
  * verificar datos reales usa `seedAdminSession`.
  */
 export async function enterDemoMode(page: Page): Promise<void> {
-  const btn = page.getByRole('button', { name: /Acceder en Modo Consulta/i });
+  const btn = page.getByRole('button', { name: /Acceder en Modo Consulta|Ver en modo consulta/i });
   try {
     await btn.waitFor({ state: 'visible', timeout: 15_000 });
     await btn.click();
