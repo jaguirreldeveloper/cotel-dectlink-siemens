@@ -6,6 +6,13 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-08
+
+### Fixed
+
+- **Frontend**: limpieza de lint hasta 0 warnings (hooks/react-refresh, separación de rutas/tipos y tipado de `env.d.ts`).
+
+
 ## [0.7.2] - 2026-12-08
 
 ### Changed
