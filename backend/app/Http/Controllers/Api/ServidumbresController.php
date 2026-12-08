@@ -117,7 +117,7 @@ class ServidumbresController extends Controller
             'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
             'pagos_pendientes' => PagoServidumbre::where('estado', 'PENDIENTE')->count(),
             'pagos_atrasados' => PagoServidumbre::where('estado', 'ATRASADO')->count(),
-            'monto_mensual_vigente_bob' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->selectRaw("COALESCE(SUM(COALESCE(monto_bob_referencial, monto)),0) as total")->value('total'),
+            'monto_mensual_vigente_bob' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->selectRaw('COALESCE(SUM(COALESCE(monto_bob_referencial, monto)),0) as total')->value('total'),
         ];
         $proximos = ContratoServidumbre::query()->with('celda:id,codigo,nombre')
             ->whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])
@@ -177,6 +177,7 @@ class ServidumbresController extends Controller
     public function tipoCambioVigente(): JsonResponse
     {
         $tc = TipoCambio::vigenteUsdBob();
+
         return response()->json(['tipo_cambio' => $tc ? $this->serializeTipoCambio($tc) : null]);
     }
 
@@ -199,6 +200,7 @@ class ServidumbresController extends Controller
                 'activo' => true,
             ]
         );
+
         return response()->json(['message' => 'Tipo de cambio guardado.', 'tipo_cambio' => $this->serializeTipoCambio($tc)], 201);
     }
 
@@ -246,13 +248,14 @@ class ServidumbresController extends Controller
     {
         if (! in_array($contrato->estado, ['VIGENTE', 'POR_VENCER'], true)) {
             $contrato->syncProximoPago();
+
             return;
         }
         $contrato->generarCronogramaFaltante(12);
     }
 
     /**
-     * @param array<string,mixed> $data
+     * @param  array<string,mixed>  $data
      */
     private function syncPagoContrato(ContratoServidumbre $contrato, array $data): void
     {
@@ -302,7 +305,7 @@ class ServidumbresController extends Controller
     }
 
     /**
-     * @param array<string,mixed> $data
+     * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
     private function applyTipoCambioContrato(array $data): array
@@ -320,11 +323,12 @@ class ServidumbresController extends Controller
             $data['tipo_cambio_referencial'] = null;
             $data['monto_bob_referencial'] = isset($data['monto']) && $data['monto'] !== null ? round((float) $data['monto'], 2) : null;
         }
+
         return $data;
     }
 
     /**
-     * @param array<string,mixed> $data
+     * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
     private function applyTipoCambioPago(array $data): array
@@ -342,6 +346,7 @@ class ServidumbresController extends Controller
             $data['tipo_cambio'] = null;
             $data['monto_bob'] = isset($data['monto']) && $data['monto'] !== null ? round((float) $data['monto'], 2) : null;
         }
+
         return $data;
     }
 
@@ -365,11 +370,12 @@ class ServidumbresController extends Controller
             'propietarios.*.es_principal' => ['nullable', 'boolean'],
             'propietarios.*.observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
+
         return $items['propietarios'] ?? [];
     }
 
     /**
-     * @param array<int, array<string,mixed>> $propietarios
+     * @param  array<int, array<string,mixed>>  $propietarios
      */
     private function syncPropietarios(ContratoServidumbre $contrato, array $propietarios): void
     {
@@ -383,6 +389,7 @@ class ServidumbresController extends Controller
                 'rol' => 'TITULAR',
                 'es_principal' => true,
             ]);
+
             return;
         }
         $contrato->propietarios()->delete();
@@ -487,6 +494,15 @@ class ServidumbresController extends Controller
             'tipo_cambio' => $p->tipo_cambio !== null ? (float) $p->tipo_cambio : null,
             'monto_bob' => $p->monto_bob !== null ? (float) $p->monto_bob : null,
             'estado' => $p->estado,
+            'metodo_pago' => $p->metodo_pago,
+            'referencia_pago' => $p->referencia_pago,
+            'banco_pago' => $p->banco_pago,
+            'beneficiario_nombre' => $p->beneficiario_nombre,
+            'beneficiario_documento' => $p->beneficiario_documento,
+            'pago_con_poder' => (bool) $p->pago_con_poder,
+            'poder_representante_nombre' => $p->poder_representante_nombre,
+            'poder_representante_documento' => $p->poder_representante_documento,
+            'poder_referencia' => $p->poder_referencia,
             'comprobante' => $p->comprobante,
             'observaciones' => $p->observaciones,
         ];
