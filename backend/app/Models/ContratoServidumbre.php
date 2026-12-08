@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use App\Models\TipoCambio;
 
 #[Fillable([
     'id_celda',
@@ -147,6 +146,7 @@ class ContratoServidumbre extends Model
         }
 
         $this->syncProximoPago();
+
         return $created;
     }
 
@@ -160,6 +160,29 @@ class ContratoServidumbre extends Model
         $this->update(['proximo_pago' => $next?->fecha_programada]);
     }
 
+    public function propagarMontoACuotasPendientes(?string $desdeFecha = null): int
+    {
+        $query = $this->pagos()
+            ->where('estado', 'PENDIENTE');
+        if ($desdeFecha) {
+            $query->whereDate('fecha_programada', '>=', $desdeFecha);
+        }
+
+        $tc = $this->moneda === 'USD'
+            ? ((float) ($this->tipo_cambio_referencial ?? TipoCambio::vigenteUsdBob()?->tasa ?? 0))
+            : null;
+        $montoBob = $this->moneda === 'USD'
+            ? (($tc && $this->monto !== null) ? round(((float) $this->monto) * $tc, 2) : null)
+            : ($this->monto !== null ? round((float) $this->monto, 2) : null);
+
+        return $query->update([
+            'monto' => $this->monto,
+            'moneda' => $this->moneda ?? 'BOB',
+            'tipo_cambio' => $tc ?: null,
+            'monto_bob' => $montoBob,
+        ]);
+    }
+
     private function ajustarDiaPago(Carbon $fecha): Carbon
     {
         $dia = (int) ($this->dia_pago ?? 0);
@@ -167,6 +190,7 @@ class ContratoServidumbre extends Model
             return $fecha->copy();
         }
         $candidato = $fecha->copy()->day(min($dia, $fecha->copy()->endOfMonth()->day));
+
         return $candidato;
     }
 }

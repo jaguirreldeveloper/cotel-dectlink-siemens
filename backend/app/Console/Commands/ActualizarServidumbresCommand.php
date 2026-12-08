@@ -58,6 +58,7 @@ class ActualizarServidumbresCommand extends Command
                 if ($proximo->lte($hoy)) {
                     $nuevo = round($monto * (1 + ($valor / 100)), 2);
                     $c->update(['monto' => $nuevo, 'ultimo_reajuste_at' => $hoy->toDateString()]);
+                    $c->propagarMontoACuotasPendientes($hoy->toDateString());
                     $reajustesAplicados++;
                 }
             });

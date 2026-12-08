@@ -80,6 +80,9 @@ class ServidumbresController extends Controller
         $contrato->update($data);
         $this->syncPropietarios($contrato, $propietarios);
         $this->autoGenerarCronograma($contrato);
+        if (in_array($contrato->estado, ['VIGENTE', 'POR_VENCER'], true)) {
+            $contrato->propagarMontoACuotasPendientes(now()->toDateString());
+        }
         $contrato->load(['celda:id,codigo,nombre', 'propietarios']);
 
         return response()->json(['message' => 'Contrato de servidumbre actualizado.', 'contrato' => $this->serialize($contrato)]);
@@ -148,6 +151,7 @@ class ServidumbresController extends Controller
         $factor = 1 + ($valor / 100);
         $nuevo = round($monto * $factor, 2);
         $contrato->update(['monto' => $nuevo, 'ultimo_reajuste_at' => now()->toDateString()]);
+        $contrato->propagarMontoACuotasPendientes(now()->toDateString());
 
         return response()->json(['message' => "Reajuste aplicado. Nuevo monto: {$nuevo} {$contrato->moneda}", 'monto' => $nuevo, 'contrato' => $this->serialize($contrato->fresh(['celda']))]);
     }
