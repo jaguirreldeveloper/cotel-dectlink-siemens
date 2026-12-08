@@ -6,6 +6,17 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-08
+
+### Changed
+
+- **Servidumbre**: reajuste/cambio de monto propaga el nuevo valor solo a cuotas `PENDIENTE` con fecha programada futura (no modifica `PAGADO` ni `ATRASADO`).
+
+### Fixed
+
+- **Frontend**: limpieza segura de warnings de lint (código muerto/`prefer-const`) y mensaje visible ante error de geolocalización en GIS.
+
+
 ## [0.7.1] - 2026-12-08
 
 ### Fixed
