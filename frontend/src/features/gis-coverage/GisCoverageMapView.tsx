@@ -224,7 +224,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
     let lng = Number(params.get('lng'));
     let z = Number(params.get('z'));
     let baseParam = params.get('base');
-    let desdeUrl = Number.isFinite(lat) && Number.isFinite(lng);
+    const desdeUrl = Number.isFinite(lat) && Number.isFinite(lng);
     if (!desdeUrl) {
       try {
         const guardado = JSON.parse(window.localStorage.getItem('gis-last-view') || 'null') as
@@ -1324,6 +1324,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
                   >
                     <LocateFixed className="w-3 h-3" /> Mi ubicación
                   </button>
+                  {geoError && <span className="text-[11px] text-amber-600 dark:text-amber-400">{geoError}</span>}
                   <button
                     type="button"
                     onClick={handleCentrarVisibles}
