@@ -6,6 +6,22 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-07
+
+### Added
+
+- **Servidumbre USD/BOB**: contratos y pagos en USD con tipo de cambio (compra/venta, referencia=venta), snapshot de TC y equivalente en BOB para auditoría.
+- **Tipo de cambio automático**: comando `servidumbre:sync-tipo-cambio` (diario 08:00) con URL configurable (`TIPO_CAMBIO_URL`, default BCB).
+- **Propietarios múltiples**: cotitulares/representantes por contrato (tabla hija), rol principal y sincronización con propietario principal.
+- **Forma de pago**: forma pactada en contrato y método real en pagos (efectivo/depósito bancario/cheque/transferencia/otro) con referencia/banco/beneficiario y soporte de pago con poder de representación.
+- **Cronograma automático (híbrido)**: auto-generación al guardar contrato VIGENTE/POR_VENCER, respeto de `dia_pago`, sincronización de `proximo_pago/ultimo_pago`, y generación rodante de cuotas faltantes (horizonte 12 meses) en comando diario.
+- **UX modal servidumbre**: indicador de avance de registro y reorganización en stepper por secciones (propietario/predio, condiciones económicas, cotitulares, pagos y cierre).
+
+### Fixed
+
+- **Celdas/Servidumbre**: render del modal de servidumbre en la vista de Celdas RFP (acción "Servidumbre / contrato").
+
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
