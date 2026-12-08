@@ -1,35 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { CeldasFiltersContext, type CeldasFiltersValue, type Orden } from './celdasFilters.context';
 import type { EstadoCelda, EstadoEnergia } from './estados';
-
-type Orden = { key: 'id' | 'nombre' | 'subcentral' | 'capacidad' | 'ocupacion' | 'abonados'; dir: 'asc' | 'desc' };
-
-interface CeldasFiltersValue {
-  busqueda: string;
-  setBusqueda: (v: string) => void;
-  filtroCalibracion: 'todas' | 'calibradas' | 'sin';
-  setFiltroCalibracion: (v: 'todas' | 'calibradas' | 'sin') => void;
-  filtroSubcentral: 'todas' | 'con' | 'sin';
-  setFiltroSubcentral: (v: 'todas' | 'con' | 'sin') => void;
-  filtroAbonados: 'todos' | 'con' | 'sin';
-  setFiltroAbonados: (v: 'todos' | 'con' | 'sin') => void;
-  filtroMunicipio: 'todas' | 'EL ALTO' | 'LA PAZ';
-  setFiltroMunicipio: (v: 'todas' | 'EL ALTO' | 'LA PAZ') => void;
-  filtroEstado: 'todos' | EstadoCelda;
-  setFiltroEstado: (v: 'todos' | EstadoCelda) => void;
-  filtroEnergia: 'todas' | EstadoEnergia;
-  setFiltroEnergia: (v: 'todas' | EstadoEnergia) => void;
-  filtroRegistro: 'todos' | 'reales' | 'referencias';
-  setFiltroRegistro: (v: 'todos' | 'reales' | 'referencias') => void;
-  page: number;
-  setPage: (v: number) => void;
-  pageSize: number;
-  setPageSize: (v: number) => void;
-  sort: Orden;
-  setSort: (v: Orden | ((prev: Orden) => Orden)) => void;
-  limpiar: () => void;
-}
-
-const CeldasFiltersContext = createContext<CeldasFiltersValue | null>(null);
 
 /** Estado de filtros y paginación compartido entre las vistas general y técnica. */
 export function CeldasFiltersProvider({ children }: { children: ReactNode }) {
@@ -69,10 +40,4 @@ export function CeldasFiltersProvider({ children }: { children: ReactNode }) {
   ]);
 
   return <CeldasFiltersContext.Provider value={value}>{children}</CeldasFiltersContext.Provider>;
-}
-
-export function useCeldasFilters(): CeldasFiltersValue {
-  const ctx = useContext(CeldasFiltersContext);
-  if (!ctx) throw new Error('useCeldasFilters debe usarse dentro de CeldasFiltersProvider');
-  return ctx;
 }
