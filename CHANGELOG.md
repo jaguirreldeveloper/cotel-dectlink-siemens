@@ -6,6 +6,15 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-08
+
+### Fixed
+
+- **Servidumbre pagos**: la API expone método de pago, referencia/banco/beneficiario y campos de pago con poder (antes se guardaban pero no se devolvían).
+- **Servidumbre adjunto/PDF**: corrige descarga de archivo (imports faltantes) y reporte PDF de servidumbres (uso correcto de `CotelPdfService`/imports); total mensual vigente calculado en BOB referencial.
+- **Frontend**: corrige errores de lint (`no-empty`) y agrega fallback `database.schema_view` para SUPERADMIN; actualiza test de `roleDashboards`.
+
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
