@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Domains\Subscriber\Queries\SubscriberQuery;
 use App\Domains\Subscriber\Resources\SubscriberRow;
 use App\Http\Controllers\Controller;
+use App\Models\ContratoServidumbre;
 use App\Services\Pdf\CotelPdfService;
 use App\Support\OperatorToken;
 use Carbon\CarbonImmutable;
@@ -315,22 +316,47 @@ class ReportsController extends Controller
         };
     }
 
-    public function servidumbresPdf(Request $request): \Illuminate\Http\Response
+    public function servidumbresPdf(Request $request, CotelPdfService $pdfService): Response
     {
-        $items = ContratoServidumbre::query()->with('celda:id,codigo,nombre')->orderBy('fecha_fin')->limit(1000)->get();
+        $items = ContratoServidumbre::query()
+            ->with('celda:id,codigo,nombre')
+            ->orderBy('fecha_fin')
+            ->limit(1000)
+            ->get();
+
         $resumen = [
             'vigentes' => ContratoServidumbre::where('estado', 'VIGENTE')->count(),
             'por_vencer_30' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(30)->endOfDay()])->count(),
             'por_vencer_90' => ContratoServidumbre::whereNotNull('fecha_fin')->whereBetween('fecha_fin', [now()->startOfDay(), now()->addDays(90)->endOfDay()])->count(),
-            'monto_mensual_vigente' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->sum('monto'),
+            'monto_mensual_vigente' => (float) ContratoServidumbre::where('estado', 'VIGENTE')->where('modalidad_pago', 'MENSUAL')->selectRaw('COALESCE(SUM(COALESCE(monto_bob_referencial, monto)),0) as total')->value('total'),
         ];
-        $pdf = \App\Services\Pdf\CotelPdfService::make('pdf.reports.servidumbres', [
-            'titulo' => 'Reporte de Servidumbre y Contratos',
-            'subtitulo' => 'Celdas RFP - propietarios, vigencia y pagos',
-            'generadoPor' => $request->user()?->nombre ?? $request->user()?->email ?? 'Sistema',
-            'resumen' => $resumen,
-            'items' => $items,
-        ], 'reporte-servidumbres.pdf');
-        return $pdf->toResponse($request);
+
+        $operador = OperatorToken::resolve($request);
+        $response = $pdfService->generate([
+            'view' => 'pdf.reports.servidumbres',
+            'filename' => 'COTEL-DECTlink-Reporte-Servidumbres-'.now()->timezone('America/La_Paz')->format('Ymd-His').'.pdf',
+            'disposition' => 'inline',
+            'paper' => 'a4',
+            'orientation' => 'landscape',
+            'header' => [
+                'module' => 'Centro de Reportes',
+                'title' => 'Reporte de Servidumbre y Contratos',
+                'code' => 'servidumbres',
+                'id' => $items->count(),
+            ],
+            'meta' => [
+                'generated_by' => $operador?->email,
+                'generated_at' => now()->timezone('America/La_Paz'),
+                'classification' => 'COTEL DECTlink - Uso interno',
+            ],
+            'data' => [
+                'items' => $items,
+                'resumen' => $resumen,
+                'total' => $items->count(),
+            ],
+        ]);
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+
+        return $response;
     }
 }
