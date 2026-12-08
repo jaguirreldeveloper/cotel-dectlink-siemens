@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Cell;
 use App\Models\ContratoServidumbre;
 use App\Models\PagoServidumbre;
+use App\Models\TipoCambio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ServidumbresController extends Controller
 {
