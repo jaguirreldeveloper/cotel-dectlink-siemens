@@ -251,6 +251,7 @@ export const GisCoverageMapView: React.FC<GisCoverageMapViewProps> = ({
       tileLayerRef.current = L.tileLayer(configFinal.url, { attribution: configFinal.attribution, maxZoom: configFinal.maxZoom }).addTo(inst);
       tileLayerRef.current.bringToBack();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: initialize map from URL/localStorage once
   }, []);
 
   // Guardar vista (debounce) en URL y memoria local al mover/zoomar.
