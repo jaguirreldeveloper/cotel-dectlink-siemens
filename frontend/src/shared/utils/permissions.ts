@@ -30,6 +30,7 @@ const FALLBACK: Partial<Record<string, OperadorRole[]>> = {
   'padron.view': ['SUPERADMIN', 'ADMIN'],
   'database.csv_upload': ['SUPERADMIN'],
   'users.manage': ['SUPERADMIN'],
+  'database.schema_view': ['SUPERADMIN'],
   'database.sql_console': ['SUPERADMIN'],
 };
 
