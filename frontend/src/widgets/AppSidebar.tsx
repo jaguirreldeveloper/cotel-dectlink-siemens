@@ -203,7 +203,10 @@ export function AppSidebar({
   const flyoutCloseTimerRef = useRef<number | null>(null);
 
   const isCollapsed = propCollapsed !== undefined ? propCollapsed : localCollapsed;
-  const toggleCollapse = onToggleCollapse ?? (() => setLocalCollapsed(c => !c));
+  const toggleCollapse = useCallback(
+    () => (onToggleCollapse ? onToggleCollapse() : setLocalCollapsed(c => !c)),
+    [onToggleCollapse]
+  );
   const isMobileOpen = propMobileOpen !== undefined ? propMobileOpen : localMobileOpen;
   const closeMobile = useMemo(
     () => onCloseMobile ?? (() => setLocalMobileOpen(false)),
