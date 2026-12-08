@@ -29,7 +29,7 @@ function getInitialPreference(): ThemePreference {
     // compat: older values
     if (saved === '1') return 'dark';
     if (saved === '0') return 'light';
-  } catch {}
+  } catch { /* ignore */ }
   return 'system';
 }
 
@@ -71,7 +71,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setPreference = (pref: ThemePreference) => {
     setPreferenceState(pref);
-    try { localStorage.setItem(THEME_STORAGE_KEY, pref); } catch {}
+    try { localStorage.setItem(THEME_STORAGE_KEY, pref); } catch { /* ignore */ }
   };
 
   const setTheme = (newTheme: ResolvedTheme) => setPreference(newTheme);

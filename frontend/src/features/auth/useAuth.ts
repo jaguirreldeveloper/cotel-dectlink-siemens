@@ -62,7 +62,7 @@ export function useAuth() {
     warningVisibleRef.current = false;
     setSessionWarning(null);
     if (message) {
-      try { window.sessionStorage.setItem('cotel_auth_notice', message); } catch {}
+      try { window.sessionStorage.setItem('cotel_auth_notice', message); } catch { /* ignore */ }
     }
     setState({
       operador: null,
