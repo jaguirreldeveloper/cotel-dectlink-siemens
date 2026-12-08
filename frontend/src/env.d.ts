@@ -25,7 +25,7 @@ interface ServiceWorkerGlobalScope {
 }
 
 interface ExtendableEvent extends Event {
-  waitUntil: (promise: Promise<any>) => void;
+  waitUntil: (promise: Promise<unknown>) => void;
 }
 
 interface FetchEvent extends ExtendableEvent {
@@ -34,12 +34,12 @@ interface FetchEvent extends ExtendableEvent {
 }
 
 interface MessageEvent extends ExtendableEvent {
-  data: any;
+  data: unknown;
   source: (MessageEventSource | null);
 }
 
 interface ExtendableMessageEvent extends ExtendableEvent {
-  data: any;
+  data: unknown;
   source: (MessageEventSource | null);
 }
 
@@ -51,7 +51,7 @@ interface Clients {
 }
 
 interface WindowClient extends Client {
-  postMessage: (message: any, targetOrigin?: string) => void;
+  postMessage: (message: unknown, targetOrigin?: string) => void;
   focus: () => void;
   navigate: (url: string) => Promise<WindowClient | null>;
 }
@@ -105,10 +105,10 @@ interface Cache {
 
 // Polyfill for Service Worker global scope
 interface GlobalEventHandlers {
-  oninstall: ((this: GlobalEventHandlers, ev: ExtendableEvent) => any) | null;
-  onactivate: ((this: GlobalEventHandlers, ev: ExtendableEvent) => any) | null;
-  onfetch: ((this: GlobalEventHandlers, ev: FetchEvent) => any) | null;
-  onmessage: ((this: GlobalEventHandlers, ev: ExtendableMessageEvent) => any) | null;
-  ononline: ((this: GlobalEventHandlers, ev: Event) => any) | null;
-  onoffline: ((this: GlobalEventHandlers, ev: Event) => any) | null;
+  oninstall: ((this: GlobalEventHandlers, ev: ExtendableEvent) => unknown) | null;
+  onactivate: ((this: GlobalEventHandlers, ev: ExtendableEvent) => unknown) | null;
+  onfetch: ((this: GlobalEventHandlers, ev: FetchEvent) => unknown) | null;
+  onmessage: ((this: GlobalEventHandlers, ev: ExtendableMessageEvent) => unknown) | null;
+  ononline: ((this: GlobalEventHandlers, ev: Event) => unknown) | null;
+  onoffline: ((this: GlobalEventHandlers, ev: Event) => unknown) | null;
 }
