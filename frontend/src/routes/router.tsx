@@ -1,0 +1,46 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import App from '@/App';
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <App />,
+    children: [
+      { path: '/', element: null },
+      { path: 'acceso', element: null },
+      { path: 'restablecer-clave', element: null },
+      { path: 'gps-calibration', element: null },
+      { path: 'georreferenciacion', element: null },
+      { path: 'gis-analisis', element: null },
+      { path: 'gis-info', element: null },
+      { path: 'field-crews', element: null },
+      { path: 'rf-simulation', element: null },
+      { path: 'tech-migration', element: null },
+      { path: 'official-sheets', element: null },
+      { path: 'database', element: null },
+      { path: 'map', element: null },
+      { path: 'dect', element: null },
+      { path: 'overview', element: null },
+      { path: 'audit', element: null },
+      { path: 'institutional', element: null },
+      { path: 'users', element: null },
+      { path: 'infraestructura', element: null },
+      { path: 'padron-cargas', element: null },
+      { path: 'cell-users', element: null },
+      { path: 'cell-detail', element: null },
+      { path: 'celdas-crud', element: null },
+      { path: 'celdas/indicadores', element: null },
+      { path: 'celdas/registros', element: null },
+      { path: 'celdas/resumen', element: null },
+      { path: 'celdas/general', element: null },
+      { path: 'celdas/tecnica', element: null },
+      { path: 'celdas/lote', element: null },
+      { path: 'reportes', element: null },
+      { path: 'qa', element: null },
+    ],
+  },
+  {
+    path: '*',
+    element: <Navigate to="/" replace />,
+  },
+]);
