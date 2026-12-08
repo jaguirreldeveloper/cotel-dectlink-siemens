@@ -37,7 +37,7 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
   const location = useLocation();
   const next = new URLSearchParams(location.search).get('next') || '';
 
-  const [sessionNotice, setSessionNotice] = useState<string | null>(() => {
+  const [sessionNotice] = useState<string | null>(() => {
     try {
       const msg = window.sessionStorage.getItem('cotel_auth_notice');
       if (msg) window.sessionStorage.removeItem('cotel_auth_notice');
@@ -133,15 +133,6 @@ export function AccessView({ onLogin, onEnterDemo, isLoading = false }: AccessVi
       setForgotNotice('No se pudo comunicar con el servidor. Puedes usar la opci?n de correo como alternativa.');
     } finally {
       setForgotSubmitting(false);
-    }
-  };
-
-  const copyText = async (text: string, onDone: (msg: string) => void) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      onDone('Solicitud copiada al portapapeles.');
-    } catch {
-      onDone('No se pudo copiar automáticamente. Usa el botón de correo.');
     }
   };
 

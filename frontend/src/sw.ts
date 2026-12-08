@@ -33,9 +33,6 @@ const API_PATTERNS = [
   /^\/api\/database\/status/,
 ];
 
-// Tamaño máximo del cache de API (en número de requests)
-const MAX_API_CACHE_SIZE = 50;
-
 // Instalación: cachear recursos estáticos
 self.addEventListener('install', (event) => {
   event.waitUntil(
